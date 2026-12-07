@@ -1,0 +1,1526 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LibraCore — Library Management System</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="film-grain-layer" class="film-grain-layer" aria-hidden="true"></div>
+  <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-header">
+        <a href="#admin-dashboard" class="brand" id="brand-home-link">
+          <img src="/assets/logo.svg" alt="LibraCore Logo" class="brand-logo" width="34" height="34" />
+          <div class="brand-text">
+            <span class="brand-name">LibraCore</span>
+            <span class="brand-sub" id="sidebar-portal-label">2.0 Workspace</span>
+          </div>
+        </a>
+        <button id="sidebar-collapse-btn" class="icon-btn sidebar-collapse-btn" type="button" aria-label="Toggle sidebar" title="Collapse sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" role="navigation">
+        <div class="nav-group-label" data-roles="admin,cashier,student">Overview</div>
+        <button class="nav-item" type="button" data-view="admin-dashboard" data-roles="admin">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span class="nav-label">Admin Dashboard</span>
+        </button>
+        <button class="nav-item" type="button" data-view="cashier-dashboard" data-roles="cashier">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span class="nav-label">Cashier Dashboard</span>
+        </button>
+        <button class="nav-item" type="button" data-view="student-dashboard" data-roles="student">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span class="nav-label">Student Home</span>
+        </button>
+
+        <div class="nav-group-label" data-roles="admin,cashier">Catalog &amp; Circulation</div>
+        <button class="nav-item" type="button" data-view="books" data-roles="admin,cashier">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          <span class="nav-label">All Books</span>
+        </button>
+        <button class="nav-item" type="button" data-view="add-book" data-roles="admin">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M12 8v6"/><path d="M9 11h6"/></svg>
+          <span class="nav-label">Add Book</span>
+        </button>
+        <button class="nav-item" type="button" data-view="inventory" data-roles="admin,cashier">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.73Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          <span class="nav-label">Inventory</span>
+        </button>
+        <button class="nav-item" type="button" data-view="issue-book" data-roles="admin,cashier">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          <span class="nav-label">Issue Book</span>
+        </button>
+        <button class="nav-item" type="button" data-view="return-book" data-roles="admin,cashier">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span class="nav-label">Return Book</span>
+        </button>
+        <button class="nav-item" type="button" data-view="transactions" data-roles="admin,cashier">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+          <span class="nav-label">Transactions</span>
+        </button>
+        <button class="nav-item" type="button" data-view="cashier-students" data-roles="cashier">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span class="nav-label">Search Students</span>
+        </button>
+        <button class="nav-item" type="button" data-view="cashier-activity" data-roles="cashier">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span class="nav-label">My Activity</span>
+        </button>
+
+        <div class="nav-group-label" data-roles="student">My Library</div>
+        <button class="nav-item" type="button" data-view="student-catalog" data-roles="student">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          <span class="nav-label">Browse Catalogue</span>
+        </button>
+        <button class="nav-item" type="button" data-view="student-loans" data-roles="student">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span class="nav-label">My Loans &amp; History</span>
+        </button>
+        <button class="nav-item" type="button" data-view="student-reservations" data-roles="student">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span class="nav-label">My Reservations</span>
+        </button>
+        <button class="nav-item" type="button" data-view="student-fines" data-roles="student">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <span class="nav-label">My Fines</span>
+        </button>
+        <button class="nav-item" type="button" data-view="student-profile" data-roles="student">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span class="nav-label">My Profile</span>
+        </button>
+
+        <div class="nav-group-label" data-roles="admin">Administration</div>
+        <button class="nav-item" type="button" data-view="admin-reservations" data-roles="admin">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span class="nav-label">Reservations</span>
+        </button>
+        <button class="nav-item" type="button" data-view="admin-fines" data-roles="admin">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <span class="nav-label">Fines &amp; Payments</span>
+        </button>
+        <button class="nav-item" type="button" data-view="admin-users" data-roles="admin">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span class="nav-label">Users &amp; Cashiers</span>
+        </button>
+        <button class="nav-item" type="button" data-view="admin-logs" data-roles="admin">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span class="nav-label">Activity Logs</span>
+        </button>
+        <button class="nav-item" type="button" data-view="most-issued" data-roles="admin">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span class="nav-label">Most-Issued Books</span>
+        </button>
+        <button class="nav-item" type="button" data-view="reports" data-roles="admin">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span class="nav-label">Reports</span>
+        </button>
+
+        <div class="nav-group-label" data-roles="admin,cashier,student">Account</div>
+        <button class="nav-item" type="button" data-view="change-password" data-roles="admin,cashier,student">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span class="nav-label">Change Password</span>
+        </button>
+        <button class="nav-item" type="button" data-view="settings" data-roles="admin,cashier,student">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-.33-1.82V9a1.65 1.65 0 0 0 1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a2 2 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a2 2 0 0 0-1.51 1z"/></svg>
+          <span class="nav-label">Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-footer-card">
+          <div class="user-footer-meta">
+            <span class="user-footer-name" id="sidebar-user-name">Loading...</span>
+            <span class="user-footer-role" id="sidebar-user-role">Checking session</span>
+          </div>
+          <button id="sidebar-logout-btn" class="btn btn-xs btn-danger" type="button" title="Sign Out">Sign Out</button>
+        </div>
+        <div class="storage-badge">
+          <span class="storage-dot"></span>
+          <div class="storage-meta">
+            <span class="storage-title">SQLite Storage</span>
+            <span class="storage-desc" id="sidebar-record-summary">Syncing...</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobile-menu-btn" class="icon-btn mobile-menu-btn" type="button" aria-label="Open menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <h1 id="page-title" class="page-title">Dashboard</h1>
+            <p id="page-subtitle" class="page-subtitle">Real-time overview of catalog, circulation, and inventory</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="global-search-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="global-search-input" type="search" class="global-search-input" placeholder="Search catalog..." aria-label="Quick search books" />
+            <kbd class="kbd-hint" aria-hidden="true">Ctrl K</kbd>
+          </div>
+
+          <div class="mode-switch" role="group" aria-label="Color mode">
+            <button id="mode-light-btn" class="mode-btn" type="button" data-set-theme="light" title="White Mode">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              <span>White</span>
+            </button>
+            <button id="mode-dark-btn" class="mode-btn" type="button" data-set-theme="dark" title="Dark Mode">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+              <span>Dark</span>
+            </button>
+          </div>
+
+          <button id="theme-cycle-btn" class="icon-btn theme-cycle-btn" type="button" aria-label="Cycle color vibe" title="Switch color vibe (Editorial / White / Dark / Matcha)">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+          </button>
+
+          <div id="api-status-pill" class="status-pill status-checking" role="status" aria-live="polite" title="Backend API status">
+            <span class="status-dot"></span>
+            <span id="api-status-text">Checking API</span>
+          </div>
+
+          <button id="topbar-add-book-btn" class="btn btn-secondary btn-sm" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Add Book</span>
+          </button>
+
+          <button id="topbar-issue-book-btn" class="btn btn-primary btn-sm" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            <span>Issue Book</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Backend Offline Banner -->
+      <div id="connection-banner" class="connection-banner hidden" role="alert">
+        <div class="connection-banner-content">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <div>
+            <strong>Backend connection unavailable.</strong>
+            <span id="connection-banner-msg">Unable to reach Flask API. Make sure the backend server is running on port 5000.</span>
+          </div>
+        </div>
+        <button id="retry-connection-btn" class="btn btn-sm btn-secondary" type="button">Retry</button>
+      </div>
+
+      <main id="main-content" class="main-content">
+        <!-- 1. ADMIN DASHBOARD VIEW -->
+        <section id="view-admin-dashboard" class="view-section" aria-labelledby="page-title">
+          <div class="hero-pulse-card hero-cinema">
+            <div class="hero-cinema-sky" aria-hidden="true"></div>
+            <div class="hero-pulse-left">
+              <div class="hero-eyebrow-row">
+                <span class="pulse-chip">
+                  <span class="pulse-chip-dot"></span>
+                  <span>Admin Command Center</span>
+                </span>
+                <span class="editorial-tag">LibraCore 2.0 · Full Access</span>
+              </div>
+              <h2 class="hero-pulse-title" id="hero-cinema-title">
+                <span class="cine-w" style="--ci:0">A</span>
+                <span class="cine-w" style="--ci:1">clearer</span>
+                <span class="cine-w" style="--ci:2">point</span>
+                <span class="cine-w" style="--ci:3">of</span>
+                <em class="cine-w accent" style="--ci:4">view</em>
+                <span class="cine-w" style="--ci:5">on</span>
+                <span class="cine-w" style="--ci:6">your</span>
+                <span class="cine-w" style="--ci:7">collection.</span>
+              </h2>
+              <p class="hero-pulse-copy" id="dashboard-pulse-copy">Loading live circulation metrics from SQLite...</p>
+            </div>
+            <div class="hero-pulse-actions">
+              <button class="btn btn-primary btn-sm" type="button" data-nav="add-book">+ Drop New Book</button>
+              <button class="btn btn-secondary btn-sm" type="button" data-nav="issue-book">Quick Issue</button>
+              <button class="btn btn-secondary btn-sm" type="button" data-nav="admin-users">Manage Users</button>
+              <button class="btn btn-ghost btn-sm" type="button" data-nav="admin-fines">Fines &amp; Payments →</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid kpi-grid-4" id="dashboard-kpis">
+            <article class="kpi-card kpi-accent-indigo" data-jump="books">
+              <div class="kpi-header"><span class="kpi-label">Total Books</span><span class="kpi-icon kpi-indigo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg></span></div>
+              <div class="kpi-value" id="stat-total-books">0</div>
+              <div class="kpi-meta"><span id="stat-total-copies">0</span> total physical copies</div>
+            </article>
+
+            <article class="kpi-card kpi-accent-emerald" data-jump="inventory">
+              <div class="kpi-header"><span class="kpi-label">Available Books</span><span class="kpi-icon kpi-emerald"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></span></div>
+              <div class="kpi-value" id="stat-available-copies">0</div>
+              <div class="kpi-meta">Ready for checkout</div>
+            </article>
+
+            <article class="kpi-card kpi-accent-amber" data-jump="return-book">
+              <div class="kpi-header"><span class="kpi-label">Books Issued</span><span class="kpi-icon kpi-amber"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg></span></div>
+              <div class="kpi-value" id="stat-issued-books">0</div>
+              <div class="kpi-meta">Currently on loan</div>
+            </article>
+
+            <article class="kpi-card kpi-accent-rose" data-jump="transactions">
+              <div class="kpi-header"><span class="kpi-label">Overdue Books</span><span class="kpi-icon kpi-rose"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span></div>
+              <div class="kpi-value" id="stat-overdue-books">0</div>
+              <div class="kpi-meta">Past due date</div>
+            </article>
+
+            <article class="kpi-card kpi-accent-sky" data-jump="admin-users">
+              <div class="kpi-header"><span class="kpi-label">Total Students</span><span class="kpi-icon kpi-sky"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span></div>
+              <div class="kpi-value" id="stat-total-students">0</div>
+              <div class="kpi-meta">Active student members</div>
+            </article>
+
+            <article class="kpi-card kpi-accent-indigo" data-jump="admin-users">
+              <div class="kpi-header"><span class="kpi-label">Total Cashiers</span><span class="kpi-icon kpi-indigo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span></div>
+              <div class="kpi-value" id="stat-total-cashiers">0</div>
+              <div class="kpi-meta">Active desk operators</div>
+            </article>
+
+            <article class="kpi-card kpi-accent-sky" data-jump="admin-reservations">
+              <div class="kpi-header"><span class="kpi-label">Total Reservations</span><span class="kpi-icon kpi-sky"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span></div>
+              <div class="kpi-value" id="stat-total-reservations">0</div>
+              <div class="kpi-meta"><span id="stat-active-reservations">0</span> currently active</div>
+            </article>
+
+            <article class="kpi-card kpi-accent-emerald" data-jump="admin-fines">
+              <div class="kpi-header"><span class="kpi-label">Fines Collected</span><span class="kpi-icon kpi-emerald"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span></div>
+              <div class="kpi-value" id="stat-fines-collected">$0.00</div>
+              <div class="kpi-meta"><span id="stat-fines-outstanding">$0.00</span> outstanding</div>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Most-Issued Books</h2>
+                  <p class="card-subtitle">Top 5 titles ranked by cumulative circulation</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" type="button" data-nav="most-issued">View Analytics</button>
+              </div>
+              <div id="dashboard-most-issued-chart" class="chart-container"></div>
+              <div id="dashboard-most-issued-list" class="ranked-mini-list"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Recent Transactions</h2>
+                  <p class="card-subtitle">Latest book issues and returns</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" type="button" data-nav="transactions">All History</button>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Issue ID</th>
+                      <th>Book</th>
+                      <th>Borrower</th>
+                      <th>Due Date</th>
+                      <th>Status</th>
+                      <th class="text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboard-recent-tx-body"></tbody>
+                </table>
+              </div>
+              <div id="dashboard-recent-tx-empty" class="empty-state hidden">
+                <p>No transactions recorded yet. Issue a book to start tracking circulation.</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 2. ALL BOOKS VIEW -->
+        <section id="view-books" class="view-section">
+          <div class="card toolbar-card">
+            <div class="filter-bar">
+              <div class="search-field-group">
+                <div class="input-with-icon flex-1">
+                  <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input id="books-search-input" type="search" class="form-control" placeholder="Search by Book ID, title, author, ISBN, or category..." aria-label="Search books" />
+                </div>
+                <select id="books-search-field" class="form-control select-compact" aria-label="Search field">
+                  <option value="all">All Fields</option>
+                  <option value="book_id">Book ID</option>
+                  <option value="title">Title</option>
+                  <option value="author">Author</option>
+                  <option value="isbn">ISBN</option>
+                  <option value="category">Category</option>
+                </select>
+              </div>
+
+              <div class="filter-controls">
+                <select id="books-category-filter" class="form-control" aria-label="Filter by category">
+                  <option value="all">All Categories</option>
+                </select>
+                <select id="books-availability-filter" class="form-control" aria-label="Filter by availability">
+                  <option value="all">All Availability</option>
+                  <option value="available">Available Only</option>
+                  <option value="out_of_stock">Out of Stock</option>
+                </select>
+                <select id="books-sort-select" class="form-control" aria-label="Sort books">
+                  <option value="book_id">Sort: Book ID</option>
+                  <option value="title">Sort: Title (A–Z)</option>
+                  <option value="author">Sort: Author (A–Z)</option>
+                  <option value="year_desc">Sort: Newest Year</option>
+                  <option value="available_desc">Sort: Most Available</option>
+                </select>
+                <button id="books-clear-filters-btn" class="btn btn-ghost btn-sm" type="button">Reset</button>
+                <button id="books-modal-add-btn" class="btn btn-primary btn-sm" type="button">+ Add Book</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Catalog Directory</h2>
+                <p class="card-subtitle" id="books-count-label">Showing 0 books</p>
+              </div>
+            </div>
+            <div id="books-loading" class="loading-bar hidden" aria-hidden="true"></div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Book ID</th>
+                    <th>Title &amp; Author</th>
+                    <th>ISBN</th>
+                    <th>Category</th>
+                    <th>Publisher &amp; Year</th>
+                    <th>Copies</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="books-table-body"></tbody>
+              </table>
+            </div>
+            <div id="books-empty-state" class="empty-state hidden">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+              <h3>No books match your view</h3>
+              <p>Add a new book to the catalog or clear your active search filters.</p>
+              <button id="books-empty-add-btn" class="btn btn-primary btn-sm" type="button">Add Your First Book</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. ADD BOOK VIEW -->
+        <section id="view-add-book" class="view-section">
+          <div class="split-layout">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Register New Book</h2>
+                  <p class="card-subtitle">Unique Book ID is assigned automatically upon saving</p>
+                </div>
+              </div>
+              <form id="add-book-form" class="form-grid" novalidate>
+                <div class="form-group span-2">
+                  <label for="add-title" class="form-label">Book Title <span class="req">*</span></label>
+                  <input id="add-title" name="title" type="text" class="form-control" placeholder="e.g., Clean Code: A Handbook of Agile Software Craftsmanship" maxlength="200" required />
+                  <span class="field-error" data-error-for="title"></span>
+                </div>
+
+                <div class="form-group">
+                  <label for="add-author" class="form-label">Author <span class="req">*</span></label>
+                  <input id="add-author" name="author" type="text" class="form-control" placeholder="e.g., Robert C. Martin" maxlength="150" required />
+                  <span class="field-error" data-error-for="author"></span>
+                </div>
+
+                <div class="form-group">
+                  <label for="add-isbn" class="form-label">ISBN (10 or 13 digits) <span class="req">*</span></label>
+                  <input id="add-isbn" name="isbn" type="text" class="form-control mono" placeholder="e.g., 978-0-13-235088-4" required />
+                  <span class="field-error" data-error-for="isbn"></span>
+                </div>
+
+                <div class="form-group">
+                  <label for="add-category" class="form-label">Category <span class="req">*</span></label>
+                  <input id="add-category" name="category" type="text" class="form-control" list="category-suggestions" placeholder="e.g., Computer Science" maxlength="80" required />
+                  <datalist id="category-suggestions">
+                    <option value="Computer Science"></option>
+                    <option value="Software Engineering"></option>
+                    <option value="Mathematics"></option>
+                    <option value="Science"></option>
+                    <option value="Literature"></option>
+                    <option value="History"></option>
+                    <option value="Business &amp; Economics"></option>
+                    <option value="Philosophy"></option>
+                  </datalist>
+                  <span class="field-error" data-error-for="category"></span>
+                </div>
+
+                <div class="form-group">
+                  <label for="add-publisher" class="form-label">Publisher <span class="req">*</span></label>
+                  <input id="add-publisher" name="publisher" type="text" class="form-control" placeholder="e.g., Prentice Hall" maxlength="150" required />
+                  <span class="field-error" data-error-for="publisher"></span>
+                </div>
+
+                <div class="form-group">
+                  <label for="add-year" class="form-label">Publication Year <span class="req">*</span></label>
+                  <input id="add-year" name="publication_year" type="number" class="form-control" min="1450" max="2030" placeholder="e.g., 2008" required />
+                  <span class="field-error" data-error-for="publication_year"></span>
+                </div>
+
+                <div class="form-group">
+                  <label for="add-copies" class="form-label">Total Copies <span class="req">*</span></label>
+                  <input id="add-copies" name="total_copies" type="number" class="form-control" min="1" value="1" required />
+                  <span class="field-error" data-error-for="total_copies"></span>
+                </div>
+
+                <div class="form-actions span-2">
+                  <button type="reset" class="btn btn-secondary">Clear Form</button>
+                  <button type="submit" class="btn btn-primary" id="add-book-submit-btn">Save Book to Catalog</button>
+                </div>
+              </form>
+            </article>
+
+            <aside class="card preview-card">
+              <div class="card-header">
+                <h2 class="card-title">Live Catalog Preview</h2>
+              </div>
+              <div class="book-preview-box">
+                <div class="preview-badge-row">
+                  <span class="badge badge-indigo mono">AUTO ID</span>
+                  <span id="preview-category" class="badge badge-neutral">Category</span>
+                </div>
+                <h3 id="preview-title" class="preview-title">Untitled Book</h3>
+                <p id="preview-author" class="preview-author">by Author Name</p>
+                <dl class="preview-meta">
+                  <div><dt>ISBN</dt><dd id="preview-isbn" class="mono">—</dd></div>
+                  <div><dt>Publisher</dt><dd id="preview-publisher">—</dd></div>
+                  <div><dt>Year</dt><dd id="preview-year" class="mono">—</dd></div>
+                  <div><dt>Initial Stock</dt><dd id="preview-copies" class="mono">1 available / 1 total</dd></div>
+                </dl>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- 4. ISSUE BOOK VIEW -->
+        <section id="view-issue-book" class="view-section">
+          <div class="split-layout">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Issue Book to Borrower</h2>
+                  <p class="card-subtitle">Default loan period is 14 days; available stock updates automatically</p>
+                </div>
+              </div>
+              <form id="issue-book-form" class="form-grid" novalidate>
+                <div class="form-group span-2">
+                  <label for="issue-book-select" class="form-label">Select Book <span class="req">*</span></label>
+                  <select id="issue-book-select" name="book_id" class="form-control" required>
+                    <option value="">-- Choose a book from catalog --</option>
+                  </select>
+                  <span class="field-error" data-error-for="book_id"></span>
+                </div>
+
+                <div class="form-group span-2" id="issue-student-lookup-wrap">
+                  <label for="issue-student-lookup" class="form-label">Quick Student Lookup (Optional)</label>
+                  <select id="issue-student-lookup" class="form-control">
+                    <option value="">-- Pick a registered student to auto-fill Borrower ID &amp; Name --</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="issue-borrower-id" class="form-label">Borrower ID / Student ID <span class="req">*</span></label>
+                  <input id="issue-borrower-id" name="borrower_id" type="text" class="form-control mono" placeholder="e.g., STU-2026-001" maxlength="60" required />
+                  <span class="field-error" data-error-for="borrower_id"></span>
+                </div>
+
+                <div class="form-group">
+                  <label for="issue-borrower-name" class="form-label">Borrower Name <span class="req">*</span></label>
+                  <input id="issue-borrower-name" name="borrower_name" type="text" class="form-control" placeholder="e.g., Alex Morgan" maxlength="120" required />
+                  <span class="field-error" data-error-for="borrower_name"></span>
+                </div>
+
+                <div class="form-group">
+                  <label for="issue-date" class="form-label">Issue Date <span class="req">*</span></label>
+                  <input id="issue-date" name="issue_date" type="date" class="form-control mono" required />
+                  <span class="field-error" data-error-for="issue_date"></span>
+                </div>
+
+                <div class="form-group">
+                  <label for="issue-due-date" class="form-label">Due Date (14-Day Default) <span class="req">*</span></label>
+                  <input id="issue-due-date" name="due_date" type="date" class="form-control mono" required />
+                  <span class="field-error" data-error-for="due_date"></span>
+                </div>
+
+                <div class="form-actions span-2">
+                  <button type="reset" class="btn btn-secondary" id="issue-reset-btn">Reset</button>
+                  <button type="submit" class="btn btn-primary" id="issue-submit-btn">Confirm Issue</button>
+                </div>
+              </form>
+            </article>
+
+            <aside class="card">
+              <div class="card-header">
+                <h2 class="card-title">Selected Book Status</h2>
+              </div>
+              <div id="issue-book-preview" class="empty-state compact">
+                <p>Select a book to inspect availability before issuing.</p>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- 5. RETURN BOOK VIEW -->
+        <section id="view-return-book" class="view-section">
+          <div class="card toolbar-card">
+            <div class="filter-bar">
+              <div class="input-with-icon flex-1">
+                <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="return-search-input" type="search" class="form-control" placeholder="Search active issues by Issue ID, Book ID, Title, Borrower ID, or Name..." aria-label="Search active issues" />
+              </div>
+              <button id="return-refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh Active Loans</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Active Issued Books</h2>
+                <p class="card-subtitle" id="return-count-label">0 active issues</p>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Issue ID</th><th>Book</th><th>Borrower</th>
+                    <th>Issue Date</th><th>Due Date</th><th>Loan Status</th>
+                    <th class="text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="return-table-body"></tbody>
+              </table>
+            </div>
+            <div id="return-empty-state" class="empty-state hidden">
+              <h3>No active issued books</h3>
+              <p>All issued copies have been returned.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. INVENTORY VIEW -->
+        <section id="view-inventory" class="view-section">
+          <div class="kpi-grid kpi-grid-4">
+            <article class="kpi-card">
+              <div class="kpi-label">Total Copies</div>
+              <div class="kpi-value" id="inv-total-copies">0</div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-label">Available Copies</div>
+              <div class="kpi-value text-emerald" id="inv-available-copies">0</div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-label">Issued Copies</div>
+              <div class="kpi-value text-amber" id="inv-issued-copies">0</div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-label">Out-of-Stock Titles</div>
+              <div class="kpi-value text-rose" id="inv-out-of-stock">0</div>
+            </article>
+          </div>
+
+          <div class="card">
+            <div class="card-header wrap">
+              <div>
+                <h2 class="card-title">Inventory Stock Matrix</h2>
+                <p class="card-subtitle">Available Copies = Total Copies − Currently Issued Copies</p>
+              </div>
+              <div class="tab-pills" id="inventory-filter-tabs" role="tablist">
+                <button class="tab-pill active" type="button" data-inv-filter="all">All</button>
+                <button class="tab-pill" type="button" data-inv-filter="available">Available</button>
+                <button class="tab-pill" type="button" data-inv-filter="low_stock">Low Stock</button>
+                <button class="tab-pill" type="button" data-inv-filter="out_of_stock">Out of Stock</button>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Book ID</th><th>Title &amp; Author</th><th>Category</th>
+                    <th>Total Copies</th><th>Issued</th><th>Available</th>
+                    <th>Utilization</th><th>Stock Status</th>
+                  </tr>
+                </thead>
+                <tbody id="inventory-table-body"></tbody>
+              </table>
+            </div>
+            <div id="inventory-empty-state" class="empty-state hidden">
+              <p>No inventory records match the selected filter.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. MOST-ISSUED BOOKS VIEW -->
+        <section id="view-most-issued" class="view-section">
+          <div class="dashboard-grid">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Top Most-Issued Books Chart</h2>
+                  <p class="card-subtitle">Calculated dynamically from transaction records</p>
+                </div>
+                <select id="analytics-limit-select" class="form-control select-compact" aria-label="Top N limit">
+                  <option value="5">Top 5</option>
+                  <option value="10">Top 10</option>
+                </select>
+              </div>
+              <div id="analytics-svg-chart" class="svg-chart-wrap"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Issues by Category</h2>
+                  <p class="card-subtitle">Circulation distribution across genres</p>
+                </div>
+              </div>
+              <div id="analytics-category-bars" class="category-bars-wrap"></div>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-header">
+              <h2 class="card-title">Most-Issued Ranking Table</h2>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Rank</th><th>Book ID</th><th>Title</th><th>Author</th>
+                    <th>Category</th><th>Issue Count</th>
+                    <th>Currently Issued</th><th>Available</th>
+                  </tr>
+                </thead>
+                <tbody id="most-issued-table-body"></tbody>
+              </table>
+            </div>
+            <div id="most-issued-empty-state" class="empty-state hidden">
+              <p>No issue transactions recorded yet to rank books.</p>
+            </div>
+          </article>
+        </section>
+
+        <!-- 8. TRANSACTION HISTORY VIEW -->
+        <section id="view-transactions" class="view-section">
+          <div class="card toolbar-card">
+            <div class="filter-bar">
+              <div class="input-with-icon flex-1">
+                <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="tx-search-input" type="search" class="form-control" placeholder="Search by Issue ID, Book, or Borrower..." aria-label="Search transactions" />
+              </div>
+              <select id="tx-status-filter" class="form-control select-compact" aria-label="Filter transactions by status">
+                <option value="all">All Statuses</option>
+                <option value="daily">Today (Daily)</option>
+                <option value="issued">Active (Issued)</option>
+                <option value="overdue">Overdue Only</option>
+                <option value="returned">Returned</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Complete Transaction Ledger</h2>
+                <p class="card-subtitle" id="tx-count-label">0 transactions</p>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Issue ID</th><th>Book</th><th>Borrower</th>
+                    <th>Issue Date</th><th>Due Date</th><th>Return Date</th>
+                    <th>Overdue</th><th>Status</th><th class="text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="tx-table-body"></tbody>
+              </table>
+            </div>
+            <div id="tx-empty-state" class="empty-state hidden">
+              <p>No transaction records match your filters.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. REPORTS VIEW -->
+        <section id="view-reports" class="view-section">
+          <div class="reports-grid">
+            <article class="card report-card">
+              <h3>Book Catalog Report</h3>
+              <p>Complete list of all registered titles, ISBNs, publishers, and copy counts.</p>
+              <div class="report-actions">
+                <button class="btn btn-secondary btn-sm" type="button" data-preview-report="books">Preview</button>
+                <button class="btn btn-primary btn-sm" type="button" data-export-report="books">Export CSV</button>
+              </div>
+            </article>
+
+            <article class="card report-card">
+              <h3>Inventory Valuation &amp; Stock</h3>
+              <p>Real-time stock breakdown showing total, issued, available, and out-of-stock books.</p>
+              <div class="report-actions">
+                <button class="btn btn-secondary btn-sm" type="button" data-preview-report="inventory">Preview</button>
+                <button class="btn btn-primary btn-sm" type="button" data-export-report="inventory">Export CSV</button>
+              </div>
+            </article>
+
+            <article class="card report-card">
+              <h3>Transaction Audit Log</h3>
+              <p>Full historical ledger of issued and returned transactions with overdue calculations.</p>
+              <div class="report-actions">
+                <button class="btn btn-secondary btn-sm" type="button" data-preview-report="transactions">Preview</button>
+                <button class="btn btn-primary btn-sm" type="button" data-export-report="transactions">Export CSV</button>
+              </div>
+            </article>
+
+            <article class="card report-card">
+              <h3>Overdue Loans Report</h3>
+              <p>Active unreturned loans past their due date, ready for borrower follow-up.</p>
+              <div class="report-actions">
+                <button class="btn btn-secondary btn-sm" type="button" data-preview-report="overdue">Preview</button>
+                <button class="btn btn-primary btn-sm" type="button" data-export-report="overdue">Export CSV</button>
+              </div>
+            </article>
+
+            <article class="card report-card">
+              <h3>Most-Issued Books Report</h3>
+              <p>Circulation ranking report sorted by total issue frequency.</p>
+              <div class="report-actions">
+                <button class="btn btn-secondary btn-sm" type="button" data-preview-report="most_issued">Preview</button>
+                <button class="btn btn-primary btn-sm" type="button" data-export-report="most_issued">Export CSV</button>
+              </div>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" id="report-preview-title">Report Preview</h2>
+                <p class="card-subtitle" id="report-preview-subtitle">Select any report above to inspect live data or print</p>
+              </div>
+              <button id="print-report-btn" class="btn btn-secondary btn-sm" type="button">Print Report</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead id="report-preview-head"></thead>
+                <tbody id="report-preview-body"></tbody>
+              </table>
+            </div>
+            <div id="report-preview-empty" class="empty-state">
+              <p>Click <strong>Preview</strong> on any report card above to load tabular results.</p>
+            </div>
+          </article>
+        </section>
+
+        <!-- 10. SETTINGS VIEW -->
+        <section id="view-settings" class="view-section">
+          <div class="split-layout">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Application Preferences</h2>
+                  <p class="card-subtitle">Saved locally in your browser</p>
+                </div>
+              </div>
+              <form id="settings-form" class="form-grid" novalidate>
+                <div class="form-group">
+                  <label for="setting-loan-days" class="form-label">Default Loan Period (Days)</label>
+                  <input id="setting-loan-days" type="number" class="form-control" min="1" max="365" value="14" />
+                </div>
+
+                <div class="form-group">
+                  <label for="setting-low-stock" class="form-label">Low Stock Threshold</label>
+                  <input id="setting-low-stock" type="number" class="form-control" min="1" max="50" value="2" />
+                </div>
+
+                <div class="form-group">
+                  <label for="setting-theme" class="form-label">Interface Mode &amp; Color Vibe</label>
+                  <select id="setting-theme" class="form-control">
+                    <option value="light">White Mode (Vibrant Color)</option>
+                    <option value="dark">Dark Mode (Midnight Neon)</option>
+                    <option value="editorial">Editorial Cinema (Cool Paper)</option>
+                    <option value="matcha">Matcha Minimal (Soft Sage)</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="setting-api-url" class="form-label">Backend API Base URL</label>
+                  <input id="setting-api-url" type="url" class="form-control mono" placeholder="http://127.0.0.1:5000" />
+                </div>
+
+                <div class="form-actions span-2">
+                  <button type="button" id="settings-reset-btn" class="btn btn-secondary">Restore Defaults</button>
+                  <button type="submit" class="btn btn-primary">Save Preferences</button>
+                </div>
+              </form>
+            </article>
+
+            <aside class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Backend &amp; Storage Diagnostics</h2>
+                  <p class="card-subtitle">Live health probe from Flask SQLite engine</p>
+                </div>
+                <button id="settings-ping-btn" class="btn btn-secondary btn-sm" type="button">Ping Server</button>
+              </div>
+              <dl id="diagnostics-list" class="diagnostics-list">
+                <div><dt>Connection Status</dt><dd id="diag-status">Checking...</dd></div>
+                <div><dt>Storage Engine</dt><dd id="diag-storage">SQLite</dd></div>
+                <div><dt>Books Loaded</dt><dd id="diag-books" class="mono">0</dd></div>
+                <div><dt>Transactions Loaded</dt><dd id="diag-transactions" class="mono">0</dd></div>
+                <div><dt>Last Sync</dt><dd id="diag-timestamp" class="mono">—</dd></div>
+              </dl>
+              <div id="admin-migration-box" class="migration-box hidden">
+                <p class="cell-sub">Import legacy CSV files into SQLite safely (creates automatic backups first).</p>
+                <button id="admin-migrate-csv-btn" class="btn btn-secondary btn-sm" type="button">Migrate Legacy CSVs</button>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- CASHIER DASHBOARD VIEW -->
+        <section id="view-cashier-dashboard" class="view-section">
+          <div class="hero-pulse-card hero-cinema">
+            <div class="hero-cinema-sky" aria-hidden="true"></div>
+            <div class="hero-pulse-left">
+              <div class="hero-eyebrow-row">
+                <span class="pulse-chip"><span class="pulse-chip-dot"></span><span>Cashier Circulation Desk</span></span>
+                <span class="editorial-tag">Issue · Return · Student Lookup</span>
+              </div>
+              <h2 class="hero-pulse-title">Desk Operations <em class="accent">Ready</em></h2>
+              <p class="hero-pulse-copy" id="cashier-pulse-copy">Loading daily circulation metrics...</p>
+            </div>
+            <div class="hero-pulse-actions">
+              <button class="btn btn-primary btn-sm" type="button" data-nav="issue-book">Issue Book</button>
+              <button class="btn btn-secondary btn-sm" type="button" data-nav="return-book">Return Book</button>
+              <button class="btn btn-secondary btn-sm" type="button" data-nav="cashier-students">Search Students</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid kpi-grid-4">
+            <article class="kpi-card kpi-accent-indigo" data-jump="books">
+              <div class="kpi-label">Catalog Titles</div>
+              <div class="kpi-value" id="cashier-stat-books">0</div>
+              <div class="kpi-meta"><span id="cashier-stat-avail">0</span> copies available</div>
+            </article>
+            <article class="kpi-card kpi-accent-amber" data-jump="return-book">
+              <div class="kpi-label">Active Issued</div>
+              <div class="kpi-value" id="cashier-stat-issued">0</div>
+              <div class="kpi-meta">Currently checked out</div>
+            </article>
+            <article class="kpi-card kpi-accent-rose" data-jump="transactions">
+              <div class="kpi-label">Overdue Books</div>
+              <div class="kpi-value" id="cashier-stat-overdue">0</div>
+              <div class="kpi-meta">Require return follow-up</div>
+            </article>
+            <article class="kpi-card kpi-accent-emerald" data-jump="cashier-activity">
+              <div class="kpi-label">Daily Transactions</div>
+              <div class="kpi-value" id="cashier-stat-daily">0</div>
+              <div class="kpi-meta"><span id="cashier-stat-actions">0</span> total actions logged</div>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-header">
+              <div><h2 class="card-title">Today's Circulation Log</h2><p class="card-subtitle">Books issued or returned today</p></div>
+              <button class="btn btn-ghost btn-sm" type="button" data-nav="transactions">All Transactions</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr><th>Issue ID</th><th>Book</th><th>Borrower</th><th>Issue Date</th><th>Due Date</th><th>Status</th></tr></thead>
+                <tbody id="cashier-daily-body"></tbody>
+              </table>
+            </div>
+            <div id="cashier-daily-empty" class="empty-state hidden"><p>No transactions recorded yet today.</p></div>
+          </article>
+        </section>
+
+        <!-- CASHIER STUDENT SEARCH VIEW -->
+        <section id="view-cashier-students" class="view-section">
+          <div class="card toolbar-card">
+            <div class="filter-bar">
+              <div class="input-with-icon flex-1">
+                <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="cashier-student-search" type="search" class="form-control" placeholder="Search students by Name, Student ID, or Email..." />
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div><h2 class="card-title">Registered Students</h2><p class="card-subtitle" id="cashier-student-count">0 students</p></div></div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr><th>Code</th><th>Student Name</th><th>Student ID</th><th>Email</th><th>Active Loans</th><th>Unpaid Fines</th><th class="text-right">Action</th></tr></thead>
+                <tbody id="cashier-students-body"></tbody>
+              </table>
+            </div>
+            <div id="cashier-students-empty" class="empty-state hidden"><p>No matching active students found.</p></div>
+          </div>
+        </section>
+
+        <!-- CASHIER PERSONAL ACTIVITY VIEW -->
+        <section id="view-cashier-activity" class="view-section">
+          <div class="card">
+            <div class="card-header"><div><h2 class="card-title">My Activity History</h2><p class="card-subtitle">Transactions and desk actions performed by your account</p></div></div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr><th>Timestamp</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+                <tbody id="cashier-activity-body"></tbody>
+              </table>
+            </div>
+            <div id="cashier-activity-empty" class="empty-state hidden"><p>No personal activity logged yet.</p></div>
+          </div>
+        </section>
+
+        <!-- STUDENT DASHBOARD VIEW -->
+        <section id="view-student-dashboard" class="view-section">
+          <div class="hero-pulse-card hero-cinema">
+            <div class="hero-cinema-sky" aria-hidden="true"></div>
+            <div class="hero-pulse-left">
+              <div class="hero-eyebrow-row">
+                <span class="pulse-chip"><span class="pulse-chip-dot"></span><span>Student Reader Portal</span></span>
+                <span class="editorial-tag" id="student-id-pill">STUDENT ID</span>
+              </div>
+              <h2 class="hero-pulse-title">Welcome back, <em class="accent" id="student-welcome-name">Reader</em></h2>
+              <p class="hero-pulse-copy" id="student-pulse-copy">Loading your loans, due dates, and reservations...</p>
+            </div>
+            <div class="hero-pulse-actions">
+              <button class="btn btn-primary btn-sm" type="button" data-nav="student-catalog">Browse Catalogue</button>
+              <button class="btn btn-secondary btn-sm" type="button" data-nav="student-reservations">My Reservations</button>
+              <button class="btn btn-secondary btn-sm" type="button" data-nav="student-fines">My Fines</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid kpi-grid-4">
+            <article class="kpi-card kpi-accent-indigo" data-jump="student-loans">
+              <div class="kpi-label">My Issued Books</div>
+              <div class="kpi-value" id="stu-stat-issued">0</div>
+              <div class="kpi-meta"><span id="stu-stat-history">0</span> total loans in history</div>
+            </article>
+            <article class="kpi-card kpi-accent-rose" data-jump="student-loans">
+              <div class="kpi-label">My Overdue Books</div>
+              <div class="kpi-value" id="stu-stat-overdue">0</div>
+              <div class="kpi-meta">Return promptly to avoid fines</div>
+            </article>
+            <article class="kpi-card kpi-accent-sky" data-jump="student-reservations">
+              <div class="kpi-label">My Reservations</div>
+              <div class="kpi-value" id="stu-stat-reservations">0</div>
+              <div class="kpi-meta">Active holds</div>
+            </article>
+            <article class="kpi-card kpi-accent-amber" data-jump="student-fines">
+              <div class="kpi-label">Unpaid Fines</div>
+              <div class="kpi-value" id="stu-stat-fines">$0.00</div>
+              <div class="kpi-meta"><span id="stu-stat-catalog-avail">0</span> titles available now</div>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <article class="card">
+              <div class="card-header"><div><h2 class="card-title">My Active Loans &amp; Due Dates</h2></div><button class="btn btn-ghost btn-sm" type="button" data-nav="student-loans">Full History</button></div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead><tr><th>Issue ID</th><th>Book</th><th>Due Date</th><th>Status</th></tr></thead>
+                  <tbody id="stu-dash-loans-body"></tbody>
+                </table>
+              </div>
+              <div id="stu-dash-loans-empty" class="empty-state hidden"><p>You have no active borrowed books.</p></div>
+            </article>
+            <article class="card">
+              <div class="card-header"><div><h2 class="card-title">Recent Reservations</h2></div><button class="btn btn-ghost btn-sm" type="button" data-nav="student-reservations">Manage</button></div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead><tr><th>ID</th><th>Book</th><th>Expires</th><th>Status</th></tr></thead>
+                  <tbody id="stu-dash-res-body"></tbody>
+                </table>
+              </div>
+              <div id="stu-dash-res-empty" class="empty-state hidden"><p>No reservations placed yet. Browse the catalogue to reserve a book.</p></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- STUDENT CATALOGUE VIEW -->
+        <section id="view-student-catalog" class="view-section">
+          <div class="card toolbar-card">
+            <div class="filter-bar">
+              <div class="input-with-icon flex-1">
+                <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="stu-cat-search" type="search" class="form-control" placeholder="Search catalogue by title, author, ISBN, or category..." />
+              </div>
+              <select id="stu-cat-availability" class="form-control select-compact">
+                <option value="all">All Books</option>
+                <option value="available">Available Now</option>
+                <option value="out_of_stock">Currently Issued Out</option>
+              </select>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div><h2 class="card-title">Library Catalogue</h2><p class="card-subtitle" id="stu-cat-count">0 books</p></div></div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr><th>Book ID</th><th>Title &amp; Author</th><th>Category</th><th>ISBN</th><th>Availability</th><th class="text-right">Actions</th></tr></thead>
+                <tbody id="stu-cat-body"></tbody>
+              </table>
+            </div>
+            <div id="stu-cat-empty" class="empty-state hidden"><p>No books match your search.</p></div>
+          </div>
+        </section>
+
+        <!-- STUDENT LOANS & HISTORY VIEW -->
+        <section id="view-student-loans" class="view-section">
+          <div class="card">
+            <div class="card-header wrap">
+              <div><h2 class="card-title">My Borrowing &amp; Due Dates</h2><p class="card-subtitle">Only your personal loans are shown</p></div>
+              <div class="tab-pills" id="stu-loans-tabs">
+                <button class="tab-pill active" type="button" data-stu-loan-filter="all">All History</button>
+                <button class="tab-pill" type="button" data-stu-loan-filter="issued">My Issued</button>
+                <button class="tab-pill" type="button" data-stu-loan-filter="overdue">My Overdue</button>
+                <button class="tab-pill" type="button" data-stu-loan-filter="returned">Returned</button>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr><th>Issue ID</th><th>Book</th><th>Issue Date</th><th>Due Date</th><th>Return Date</th><th>Overdue</th><th>Status</th></tr></thead>
+                <tbody id="stu-loans-body"></tbody>
+              </table>
+            </div>
+            <div id="stu-loans-empty" class="empty-state hidden"><p>No borrowing records found for this filter.</p></div>
+          </div>
+        </section>
+
+        <!-- STUDENT RESERVATIONS VIEW -->
+        <section id="view-student-reservations" class="view-section">
+          <div class="card">
+            <div class="card-header"><div><h2 class="card-title">My Book Reservations</h2><p class="card-subtitle">Track holds or cancel active reservations</p></div></div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr><th>Reservation ID</th><th>Book</th><th>Reserved On</th><th>Expires</th><th>Status</th><th class="text-right">Action</th></tr></thead>
+                <tbody id="stu-res-body"></tbody>
+              </table>
+            </div>
+            <div id="stu-res-empty" class="empty-state hidden"><p>You have no reservations yet.</p></div>
+          </div>
+        </section>
+
+        <!-- STUDENT FINES VIEW -->
+        <section id="view-student-fines" class="view-section">
+          <div class="kpi-grid kpi-grid-4">
+            <article class="kpi-card kpi-accent-indigo"><div class="kpi-label">Total Assessed</div><div class="kpi-value" id="stu-fine-assessed">$0.00</div></article>
+            <article class="kpi-card kpi-accent-emerald"><div class="kpi-label">Total Paid</div><div class="kpi-value" id="stu-fine-paid">$0.00</div></article>
+            <article class="kpi-card kpi-accent-rose"><div class="kpi-label">Outstanding Balance</div><div class="kpi-value" id="stu-fine-outstanding">$0.00</div></article>
+            <article class="kpi-card kpi-accent-amber"><div class="kpi-label">Unpaid Fines</div><div class="kpi-value" id="stu-fine-unpaid-count">0</div></article>
+          </div>
+          <div class="card">
+            <div class="card-header"><div><h2 class="card-title">My Fine Details</h2><p class="card-subtitle">Visit the library administration desk to settle unpaid balances</p></div></div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr><th>Fine ID</th><th>Loan / Book</th><th>Overdue Days</th><th>Total Fine</th><th>Paid</th><th>Remaining</th><th>Status</th></tr></thead>
+                <tbody id="stu-fines-body"></tbody>
+              </table>
+            </div>
+            <div id="stu-fines-empty" class="empty-state hidden"><p>Great news—you have no fine records.</p></div>
+          </div>
+        </section>
+
+        <!-- STUDENT PROFILE VIEW -->
+        <section id="view-student-profile" class="view-section">
+          <div class="split-layout">
+            <article class="card">
+              <div class="card-header"><div><h2 class="card-title">My Student Profile</h2><p class="card-subtitle">Account details verified by LibraCore</p></div></div>
+              <form id="student-profile-form" class="form-grid" novalidate>
+                <div class="form-group span-2">
+                  <label for="profile-full-name" class="form-label">Full Name</label>
+                  <input id="profile-full-name" type="text" class="form-control" required />
+                </div>
+                <div class="form-group">
+                  <label for="profile-student-id" class="form-label">Student ID</label>
+                  <input id="profile-student-id" type="text" class="form-control mono" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="profile-email" class="form-label">Email Address</label>
+                  <input id="profile-email" type="email" class="form-control" disabled />
+                </div>
+                <div class="form-actions span-2">
+                  <button type="submit" class="btn btn-primary">Save Profile</button>
+                </div>
+              </form>
+            </article>
+            <aside class="card">
+              <div class="card-header"><h2 class="card-title">Security</h2></div>
+              <p class="cell-sub">Keep your student account secure by rotating your password periodically.</p>
+              <button class="btn btn-secondary btn-sm" type="button" data-nav="change-password">Update Password →</button>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ADMIN: RESERVATIONS VIEW -->
+        <section id="view-admin-reservations" class="view-section">
+          <div class="card toolbar-card">
+            <div class="filter-bar">
+              <div class="input-with-icon flex-1">
+                <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="admin-res-search" type="search" class="form-control" placeholder="Search reservations by ID, book, or student..." />
+              </div>
+              <select id="admin-res-status" class="form-control select-compact">
+                <option value="all">All Statuses</option>
+                <option value="active">Active</option>
+                <option value="fulfilled">Fulfilled</option>
+                <option value="cancelled">Cancelled</option>
+                <option value="expired">Expired</option>
+              </select>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Reservation Queue</h2></div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr><th>ID</th><th>Book</th><th>Student</th><th>Reserved</th><th>Expires</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
+                <tbody id="admin-res-body"></tbody>
+              </table>
+            </div>
+            <div id="admin-res-empty" class="empty-state hidden"><p>No reservations match your filter.</p></div>
+          </div>
+        </section>
+
+        <!-- ADMIN: FINES & PAYMENTS VIEW -->
+        <section id="view-admin-fines" class="view-section">
+          <div class="kpi-grid kpi-grid-4">
+            <article class="kpi-card kpi-accent-indigo"><div class="kpi-label">Total Assessed</div><div class="kpi-value" id="admin-fine-assessed">$0.00</div></article>
+            <article class="kpi-card kpi-accent-emerald"><div class="kpi-label">Total Collected</div><div class="kpi-value" id="admin-fine-collected">$0.00</div></article>
+            <article class="kpi-card kpi-accent-rose"><div class="kpi-label">Outstanding</div><div class="kpi-value" id="admin-fine-outstanding">$0.00</div></article>
+            <article class="kpi-card kpi-accent-amber"><div class="kpi-label">Unpaid Accounts</div><div class="kpi-value" id="admin-fine-unpaid">0</div></article>
+          </div>
+          <div class="card">
+            <div class="card-header wrap">
+              <div><h2 class="card-title">Fines &amp; Payment Ledger</h2><p class="card-subtitle">Record administrative payments or waivers</p></div>
+              <select id="admin-fines-status" class="form-control select-compact">
+                <option value="all">All Fines</option>
+                <option value="unpaid">Unpaid</option>
+                <option value="partial">Partial</option>
+                <option value="paid">Paid</option>
+                <option value="waived">Waived</option>
+              </select>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr><th>Fine ID</th><th>Loan / Book</th><th>Borrower</th><th>Overdue</th><th>Amount</th><th>Paid</th><th>Remaining</th><th>Status</th><th class="text-right">Action</th></tr></thead>
+                <tbody id="admin-fines-body"></tbody>
+              </table>
+            </div>
+            <div id="admin-fines-empty" class="empty-state hidden"><p>No fines recorded.</p></div>
+          </div>
+        </section>
+
+        <!-- ADMIN: USERS & CASHIERS VIEW -->
+        <section id="view-admin-users" class="view-section">
+          <div class="card toolbar-card">
+            <div class="filter-bar">
+              <div class="input-with-icon flex-1">
+                <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="admin-users-search" type="search" class="form-control" placeholder="Search users by name, email, code, or Student ID..." />
+              </div>
+              <select id="admin-users-role" class="form-control select-compact">
+                <option value="all">All Roles</option>
+                <option value="cashier">Cashiers</option>
+                <option value="student">Students</option>
+                <option value="admin">Admins</option>
+              </select>
+              <button id="open-create-cashier-btn" class="btn btn-primary btn-sm" type="button">+ Create Cashier</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">User &amp; Staff Directory</h2></div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr><th>Code</th><th>Full Name</th><th>Email</th><th>Role</th><th>Student ID</th><th>Status</th><th class="text-right">Action</th></tr></thead>
+                <tbody id="admin-users-body"></tbody>
+              </table>
+            </div>
+            <div id="admin-users-empty" class="empty-state hidden"><p>No users match your filter.</p></div>
+          </div>
+        </section>
+
+        <!-- ADMIN: ACTIVITY LOGS VIEW -->
+        <section id="view-admin-logs" class="view-section">
+          <div class="card toolbar-card">
+            <div class="filter-bar">
+              <div class="input-with-icon flex-1">
+                <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="admin-logs-search" type="search" class="form-control" placeholder="Search audit logs by actor, action, target, or details..." />
+              </div>
+              <select id="admin-logs-role" class="form-control select-compact">
+                <option value="all">All Roles</option>
+                <option value="admin">Admin</option>
+                <option value="cashier">Cashier</option>
+                <option value="student">Student</option>
+              </select>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div><h2 class="card-title">System Activity Audit Log</h2><p class="card-subtitle" id="admin-logs-meta">Page 1</p></div>
+              <div class="row-actions">
+                <button id="admin-logs-prev" class="btn btn-secondary btn-xs" type="button">Previous</button>
+                <button id="admin-logs-next" class="btn btn-secondary btn-xs" type="button">Next</button>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr><th>Timestamp</th><th>Actor</th><th>Role</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+                <tbody id="admin-logs-body"></tbody>
+              </table>
+            </div>
+            <div id="admin-logs-empty" class="empty-state hidden"><p>No activity logs found.</p></div>
+          </div>
+        </section>
+
+        <!-- CHANGE PASSWORD VIEW (ALL ROLES, MANDATORY ON FIRST LOGIN) -->
+        <section id="view-change-password" class="view-section">
+          <div class="card" style="max-width: 560px;">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Change Your Password</h2>
+                <p class="card-subtitle" id="change-pw-subtitle">Update your account password securely.</p>
+              </div>
+            </div>
+            <div id="force-pw-banner" class="overdue-banner late hidden" style="margin-bottom: 14px;">
+              Security Requirement: You are using a temporary bootstrap password. Please set a new strong password to unlock your workspace.
+            </div>
+            <form id="change-password-form" class="form-grid" novalidate>
+              <div class="form-group span-2">
+                <label for="cp-current" class="form-label">Current Password <span class="req">*</span></label>
+                <input id="cp-current" name="current_password" type="password" class="form-control" required />
+                <span class="field-error" data-error-for="current_password"></span>
+              </div>
+              <div class="form-group span-2">
+                <label for="cp-new" class="form-label">New Password <span class="req">*</span></label>
+                <input id="cp-new" name="new_password" type="password" class="form-control" placeholder="Min 8 chars, upper, lower, number, symbol" required />
+                <span class="field-error" data-error-for="new_password"></span>
+              </div>
+              <div class="form-group span-2">
+                <label for="cp-confirm" class="form-label">Confirm New Password <span class="req">*</span></label>
+                <input id="cp-confirm" name="confirm_password" type="password" class="form-control" required />
+                <span class="field-error" data-error-for="confirm_password"></span>
+              </div>
+              <div class="form-actions span-2">
+                <button type="submit" class="btn btn-primary" id="cp-submit-btn">Update Password</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT BOOK MODAL -->
+  <div id="book-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="book-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="book-modal-title" class="modal-title">Edit Book</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal="book-modal" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="modal-book-form" class="form-grid" novalidate>
+        <input type="hidden" id="modal-book-id" name="book_id" />
+        <div class="form-group span-2">
+          <label for="modal-title" class="form-label">Title <span class="req">*</span></label>
+          <input id="modal-title" name="title" type="text" class="form-control" maxlength="200" required />
+          <span class="field-error" data-error-for="title"></span>
+        </div>
+        <div class="form-group">
+          <label for="modal-author" class="form-label">Author <span class="req">*</span></label>
+          <input id="modal-author" name="author" type="text" class="form-control" maxlength="150" required />
+          <span class="field-error" data-error-for="author"></span>
+        </div>
+        <div class="form-group">
+          <label for="modal-isbn" class="form-label">ISBN <span class="req">*</span></label>
+          <input id="modal-isbn" name="isbn" type="text" class="form-control mono" required />
+          <span class="field-error" data-error-for="isbn"></span>
+        </div>
+        <div class="form-group">
+          <label for="modal-category" class="form-label">Category <span class="req">*</span></label>
+          <input id="modal-category" name="category" type="text" class="form-control" list="category-suggestions" maxlength="80" required />
+          <span class="field-error" data-error-for="category"></span>
+        </div>
+        <div class="form-group">
+          <label for="modal-publisher" class="form-label">Publisher <span class="req">*</span></label>
+          <input id="modal-publisher" name="publisher" type="text" class="form-control" maxlength="150" required />
+          <span class="field-error" data-error-for="publisher"></span>
+        </div>
+        <div class="form-group">
+          <label for="modal-year" class="form-label">Publication Year <span class="req">*</span></label>
+          <input id="modal-year" name="publication_year" type="number" class="form-control" min="1450" max="2030" required />
+          <span class="field-error" data-error-for="publication_year"></span>
+        </div>
+        <div class="form-group">
+          <label for="modal-copies" class="form-label">Total Copies <span class="req">*</span></label>
+          <input id="modal-copies" name="total_copies" type="number" class="form-control" min="0" required />
+          <span class="field-error" data-error-for="total_copies"></span>
+        </div>
+        <div class="modal-footer span-2">
+          <button type="button" class="btn btn-secondary" data-close-modal="book-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="modal-book-submit">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- RETURN BOOK MODAL -->
+  <div id="return-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="return-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="return-modal-title" class="modal-title">Confirm Book Return</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal="return-modal" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
+        </button>
+      </div>
+      <form id="return-confirm-form" class="form-grid" novalidate>
+        <input type="hidden" id="return-modal-issue-id" />
+        <div class="return-summary span-2" id="return-modal-details"></div>
+        <div class="form-group span-2">
+          <label for="return-modal-date" class="form-label">Return Date <span class="req">*</span></label>
+          <input id="return-modal-date" type="date" class="form-control mono" required />
+        </div>
+        <div class="span-2 overdue-banner" id="return-modal-overdue-box"></div>
+        <div class="modal-footer span-2">
+          <button type="button" class="btn btn-secondary" data-close-modal="return-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="return-modal-submit">Complete Return</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION DIALOG MODAL -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="confirm-modal-title" class="modal-title">Confirm Action</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal="confirm-modal" aria-label="Close dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
+        </button>
+      </div>
+      <p id="confirm-modal-message" class="confirm-message"></p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="confirm-modal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirm-modal-accept">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CREATE CASHIER MODAL (ADMIN) -->
+  <div id="cashier-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cashier-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="cashier-modal-title" class="modal-title">Create Cashier Account</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal="cashier-modal" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="create-cashier-form" class="form-grid" novalidate>
+        <div class="form-group span-2">
+          <label for="cashier-name" class="form-label">Full Name <span class="req">*</span></label>
+          <input id="cashier-name" name="full_name" type="text" class="form-control" required />
+          <span class="field-error" data-error-for="full_name"></span>
+        </div>
+        <div class="form-group span-2">
+          <label for="cashier-email" class="form-label">Email Address <span class="req">*</span></label>
+          <input id="cashier-email" name="email" type="email" class="form-control" placeholder="cashier02@libracore.local" required />
+          <span class="field-error" data-error-for="email"></span>
+        </div>
+        <div class="form-group span-2">
+          <label for="cashier-password" class="form-label">Temporary Password <span class="req">*</span></label>
+          <input id="cashier-password" name="password" type="password" class="form-control" placeholder="Min 8 chars, upper, lower, digit, symbol" required />
+          <span class="field-error" data-error-for="password"></span>
+        </div>
+        <div class="modal-footer span-2">
+          <button type="button" class="btn btn-secondary" data-close-modal="cashier-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="cashier-submit-btn">Create Cashier</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- RECORD FINE PAYMENT MODAL (ADMIN) -->
+  <div id="fine-pay-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="fine-pay-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="fine-pay-modal-title" class="modal-title">Record Fine Payment</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal="fine-pay-modal" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="fine-pay-form" class="form-grid" novalidate>
+        <input type="hidden" id="fine-pay-id" />
+        <div class="return-summary span-2" id="fine-pay-summary"></div>
+        <div class="form-group">
+          <label for="fine-pay-method" class="form-label">Method</label>
+          <select id="fine-pay-method" class="form-control">
+            <option value="cash">Cash</option>
+            <option value="card">Card</option>
+            <option value="upi">UPI / Transfer</option>
+            <option value="waiver">Administrative Waiver</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="fine-pay-amount" class="form-label">Amount ($)</label>
+          <input id="fine-pay-amount" type="number" step="0.01" min="0.01" class="form-control mono" required />
+        </div>
+        <div class="form-group span-2">
+          <label for="fine-pay-note" class="form-label">Reference Note</label>
+          <input id="fine-pay-note" type="text" class="form-control" placeholder="Receipt # or waiver reason" />
+        </div>
+        <div class="modal-footer span-2">
+          <button type="button" class="btn btn-secondary" data-close-modal="fine-pay-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="fine-pay-submit">Record Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BOOK DETAILS MODAL (STUDENT / CATALOGUE) -->
+  <div id="book-detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="book-detail-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="book-detail-title" class="modal-title">Book Details</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal="book-detail-modal" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="book-detail-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="book-detail-modal">Close</button>
+        <button type="button" class="btn btn-primary hidden" id="book-detail-reserve-btn">Reserve Book</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATIONS -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/js/app.js"></script>
+  <script src="/js/dashboard.js"></script>
+  <script src="/js/books.js"></script>
+  <script src="/js/transactions.js"></script>
+  <script src="/js/portals.js"></script>
+</body>
+</html>

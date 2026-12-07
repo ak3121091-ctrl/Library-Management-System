@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LibraCore — Sign In</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/css/auth.css" />
+</head>
+<body>
+  <div class="auth-ambient" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div id="auth-grain" class="auth-grain"></div>
+  </div>
+
+  <main class="auth-layout">
+    <!-- Left Editorial Showcase (Desktop / Tablet) -->
+    <section class="auth-showcase" aria-label="LibraCore Platform Overview">
+      <div class="brand-lockup">
+        <img src="/assets/logo.svg" alt="LibraCore Logo" width="38" height="38" />
+        <div>
+          <span class="brand-wordmark">LIBRACORE</span>
+          <span class="brand-version">2.0 · LIBRARY OS</span>
+        </div>
+      </div>
+
+      <div class="showcase-body">
+        <span class="eyebrow-pill">
+          <span class="eyebrow-dot"></span>
+          <span>Role-Based Library Workspace</span>
+        </span>
+        <h2 class="showcase-title">
+          Every volume, loan, and reader in <em class="serif-accent">effortless</em> focus.
+        </h2>
+        <p class="showcase-copy">
+          Unified portals for Administrators, Desk Cashiers, and Students—backed by verified inventory control, reservations, fine tracking, and audit trails.
+        </p>
+
+        <div class="role-preview-grid">
+          <div class="role-chip-card">
+            <span class="role-chip-badge badge-indigo">Admin</span>
+            <p>Catalog, cashiers, fines, analytics &amp; full audit oversight.</p>
+          </div>
+          <div class="role-chip-card">
+            <span class="role-chip-badge badge-cyan">Cashier</span>
+            <p>Rapid issue &amp; return desk, student lookup, daily logs.</p>
+          </div>
+          <div class="role-chip-card">
+            <span class="role-chip-badge badge-emerald">Student</span>
+            <p>Catalogue search, instant reservations, due dates &amp; fines.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="showcase-footer">
+        <span>Secured with hashed credentials, CSRF &amp; role verification</span>
+      </div>
+    </section>
+
+    <!-- Right Dark Glass Auth Card -->
+    <section class="auth-card-wrap">
+      <div class="auth-card" role="region" aria-live="polite">
+        <div class="mobile-brand">
+          <img src="/assets/logo.svg" alt="LibraCore Logo" width="32" height="32" />
+          <span class="brand-wordmark">LIBRACORE</span>
+        </div>
+
+        <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+          <button type="button" class="auth-tab active" data-auth-panel="signin" role="tab" aria-selected="true">Sign In</button>
+          <button type="button" class="auth-tab" data-auth-panel="signup" role="tab" aria-selected="false">Create Account</button>
+        </div>
+
+        <div id="auth-alert" class="auth-alert hidden" role="alert"></div>
+
+        <!-- SIGN IN PANEL -->
+        <div id="panel-signin" class="auth-panel active">
+          <div class="panel-header">
+            <div class="panel-brand-tag">LIBRACORE</div>
+            <h1 class="panel-title">Welcome Back</h1>
+            <p class="panel-subtitle">Sign in to continue to your library workspace.</p>
+          </div>
+
+          <form id="signin-form" class="auth-form" novalidate>
+            <div class="field-group">
+              <label for="signin-identifier" class="field-label">Email or Username</label>
+              <div class="input-shell">
+                <svg class="field-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                <input id="signin-identifier" name="identifier" type="text" class="auth-input" placeholder="you@libracore.local" autocomplete="username" required />
+              </div>
+              <span class="field-err" data-err="identifier"></span>
+            </div>
+
+            <div class="field-group">
+              <label for="signin-password" class="field-label">Password</label>
+              <div class="input-shell">
+                <svg class="field-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <input id="signin-password" name="password" type="password" class="auth-input has-toggle" placeholder="Enter your password" autocomplete="current-password" required />
+                <button type="button" class="pw-toggle" data-toggle-pw="signin-password" aria-label="Show password">Show</button>
+              </div>
+              <span class="field-err" data-err="password"></span>
+            </div>
+
+            <div class="form-row-between">
+              <label class="checkbox-label">
+                <input id="signin-remember" name="remember_me" type="checkbox" />
+                <span>Remember me</span>
+              </label>
+              <button type="button" class="text-link" data-auth-panel="forgot">Forgot Password?</button>
+            </div>
+
+            <button id="signin-submit" type="submit" class="auth-btn-primary">
+              <span class="btn-label">Sign In</span>
+              <span class="btn-spinner hidden" aria-hidden="true"></span>
+            </button>
+          </form>
+
+          <p class="panel-switch-copy">
+            Don't have an account?
+            <button type="button" class="text-link strong" data-auth-panel="signup">Create Account</button>
+          </p>
+        </div>
+
+        <!-- SIGN UP PANEL (STUDENT ONLY) -->
+        <div id="panel-signup" class="auth-panel">
+          <div class="panel-header">
+            <div class="panel-brand-tag">LIBRACORE · STUDENT REGISTRATION</div>
+            <h1 class="panel-title">Create Your Account</h1>
+            <p class="panel-subtitle">Join LibraCore and explore your library.</p>
+          </div>
+
+          <form id="signup-form" class="auth-form" novalidate>
+            <div class="field-group">
+              <label for="signup-name" class="field-label">Full Name</label>
+              <div class="input-shell">
+                <svg class="field-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <input id="signup-name" name="full_name" type="text" class="auth-input" placeholder="Maya Lin" autocomplete="name" required />
+              </div>
+              <span class="field-err" data-err="full_name"></span>
+            </div>
+
+            <div class="form-two-col">
+              <div class="field-group">
+                <label for="signup-email" class="field-label">Email Address</label>
+                <div class="input-shell">
+                  <svg class="field-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                  <input id="signup-email" name="email" type="email" class="auth-input" placeholder="maya@university.edu" autocomplete="email" required />
+                </div>
+                <span class="field-err" data-err="email"></span>
+              </div>
+
+              <div class="field-group">
+                <label for="signup-student-id" class="field-label">Student ID</label>
+                <div class="input-shell">
+                  <svg class="field-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="13" y2="13"/></svg>
+                  <input id="signup-student-id" name="student_id" type="text" class="auth-input mono" placeholder="STU-2026-104" required />
+                </div>
+                <span class="field-err" data-err="student_id"></span>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="signup-password" class="field-label">Password</label>
+              <div class="input-shell">
+                <svg class="field-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <input id="signup-password" name="password" type="password" class="auth-input has-toggle" placeholder="Min 8 chars, upper, lower, number, symbol" autocomplete="new-password" required />
+                <button type="button" class="pw-toggle" data-toggle-pw="signup-password" aria-label="Show password">Show</button>
+              </div>
+              <div class="strength-meter" id="signup-strength-meter" aria-live="polite">
+                <div class="strength-bars">
+                  <span class="s-bar"></span>
+                  <span class="s-bar"></span>
+                  <span class="s-bar"></span>
+                  <span class="s-bar"></span>
+                </div>
+                <span class="strength-text" id="signup-strength-text">Password strength</span>
+              </div>
+              <span class="field-err" data-err="password"></span>
+            </div>
+
+            <div class="field-group">
+              <label for="signup-confirm" class="field-label">Confirm Password</label>
+              <div class="input-shell">
+                <svg class="field-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="20 6 9 17 4 12"/></svg>
+                <input id="signup-confirm" name="confirm_password" type="password" class="auth-input has-toggle" placeholder="Re-enter password" autocomplete="new-password" required />
+                <button type="button" class="pw-toggle" data-toggle-pw="signup-confirm" aria-label="Show confirm password">Show</button>
+              </div>
+              <span class="field-err" data-err="confirm_password"></span>
+            </div>
+
+            <div class="field-group">
+              <label class="checkbox-label">
+                <input id="signup-terms" name="terms_accepted" type="checkbox" required />
+                <span>I agree to the LibraCore Terms and Conditions &amp; borrowing policies.</span>
+              </label>
+              <span class="field-err" data-err="terms_accepted"></span>
+            </div>
+
+            <button id="signup-submit" type="submit" class="auth-btn-primary">
+              <span class="btn-label">Create Account</span>
+              <span class="btn-spinner hidden" aria-hidden="true"></span>
+            </button>
+          </form>
+
+          <p class="panel-switch-copy">
+            Already have an account?
+            <button type="button" class="text-link strong" data-auth-panel="signin">Sign In</button>
+          </p>
+        </div>
+
+        <!-- FORGOT / RESET PASSWORD PANEL -->
+        <div id="panel-forgot" class="auth-panel">
+          <div class="panel-header">
+            <div class="panel-brand-tag">LIBRACORE · RECOVERY</div>
+            <h1 class="panel-title">Reset Password</h1>
+            <p class="panel-subtitle">Request a one-time reset token or enter an existing token below.</p>
+          </div>
+
+          <form id="forgot-form" class="auth-form" novalidate>
+            <div class="field-group">
+              <label for="forgot-identifier" class="field-label">Account Email or Username</label>
+              <div class="input-shell">
+                <svg class="field-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                <input id="forgot-identifier" name="identifier" type="text" class="auth-input" placeholder="student01@libracore.local" required />
+              </div>
+            </div>
+            <button id="forgot-submit" type="submit" class="auth-btn-secondary">
+              <span class="btn-label">Generate Reset Token</span>
+              <span class="btn-spinner hidden" aria-hidden="true"></span>
+            </button>
+          </form>
+
+          <div class="divider-line"><span>Already have a reset token?</span></div>
+
+          <form id="reset-form" class="auth-form" novalidate>
+            <div class="field-group">
+              <label for="reset-token" class="field-label">Reset Token</label>
+              <input id="reset-token" name="token" type="text" class="auth-input mono" placeholder="Paste token from server console" required />
+            </div>
+            <div class="field-group">
+              <label for="reset-new-password" class="field-label">New Password</label>
+              <div class="input-shell">
+                <input id="reset-new-password" name="new_password" type="password" class="auth-input has-toggle" placeholder="Min 8 chars, strong password" required />
+                <button type="button" class="pw-toggle" data-toggle-pw="reset-new-password" aria-label="Show password">Show</button>
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="reset-confirm" class="field-label">Confirm New Password</label>
+              <input id="reset-confirm" name="confirm_password" type="password" class="auth-input" placeholder="Confirm new password" required />
+            </div>
+            <button id="reset-submit" type="submit" class="auth-btn-primary">
+              <span class="btn-label">Update Password</span>
+              <span class="btn-spinner hidden" aria-hidden="true"></span>
+            </button>
+          </form>
+
+          <p class="panel-switch-copy">
+            Remembered your credentials?
+            <button type="button" class="text-link strong" data-auth-panel="signin">Back to Sign In</button>
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/auth.js"></script>
+</body>
+</html>
