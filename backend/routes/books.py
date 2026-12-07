@@ -5,7 +5,7 @@ from __future__ import annotations
 from flask import Blueprint, current_app, jsonify, request
 
 from backend.services.book_service import BookService
-from backend.utils.security import get_session_user, require_auth, require_roles
+from backend.utils.security import get_client_ip, get_session_user, require_auth, require_roles
 
 books_bp = Blueprint("books", __name__, url_prefix="/api/books")
 
@@ -15,7 +15,7 @@ def _service() -> BookService:
 
 
 def _ip() -> str:
-    return request.headers.get("X-Forwarded-For", request.remote_addr or "127.0.0.1").split(",")[0].strip()
+    return get_client_ip()
 
 
 @books_bp.get("")

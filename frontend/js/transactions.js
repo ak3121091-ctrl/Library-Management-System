@@ -210,6 +210,17 @@
     }
   }
 
+  async function markTransactionLost(tx) {
+    const ok = window.confirm(`Mark ${tx.book_title} (${tx.book_id}) as LOST? This will keep the issue linked to ${tx.borrower_name} (${tx.borrower_id}) and reduce the catalogue copy count by one.`);
+    if (!ok) return;
+    try {
+      await apiRequest(`/api/transactions/${encodeURIComponent(tx.issue_id)}/lost`, { method: "POST", body: JSON.stringify({}) });
+      showToast(`Marked as lost. Borrower: ${tx.borrower_name} (${tx.borrower_id}).`, "warning");
+      await loadHistoryView();
+      await checkHealth();
+    } catch (err) { showToast(err.message, "error"); }
+  }
+
   async function loadHistoryView() {
     const query = document.getElementById("tx-search-input").value.trim();
     const status = document.getElementById("tx-status-filter").value;
@@ -231,18 +242,12 @@
       emptyEl.classList.toggle("hidden", list.length > 0);
 
       list.forEach((tx) => {
-        const actionNode =
-          tx.status === "issued"
-            ? el(
-                "button",
-                {
-                  type: "button",
-                  className: "btn btn-xs btn-secondary",
-                  onClick: () => openReturnModal(tx),
-                },
-                "Return"
-              )
-            : el("span", { className: "cell-sub" }, "Closed");
+        const actionNode = tx.status === "issued"
+          ? el("div", { className: "row-actions" }, [
+              el("button", { type: "button", className: "btn btn-xs btn-secondary", onClick: () => openReturnModal(tx) }, "Return / Found"),
+              ...(tx.is_lost ? [] : [el("button", { type: "button", className: "btn btn-xs btn-danger", onClick: () => markTransactionLost(tx) }, "Mark Lost")]),
+            ])
+          : el("span", { className: "cell-sub" }, "Closed");
 
         tbody.appendChild(
           el("tr", null, [
@@ -255,11 +260,22 @@
               el("div", { className: "cell-main" }, tx.borrower_name),
               el("div", { className: "cell-sub mono" }, tx.borrower_id),
             ]),
+            el("td", null, [
+              el("div", { className: "cell-main" }, tx.issued_by_name || "—"),
+              el("div", { className: "cell-sub mono" }, tx.issued_by_code || ""),
+            ]),
+            el("td", null, [
+              el("div", { className: "cell-main" }, tx.returned_to_name || "—"),
+              el("div", { className: "cell-sub mono" }, tx.returned_to_code || ""),
+            ]),
             el("td", { className: "mono" }, tx.issue_date),
             el("td", { className: "mono" }, tx.due_date),
             el("td", { className: "mono" }, tx.return_date || "—"),
             el("td", { className: "mono" }, tx.overdue_days > 0 ? `${tx.overdue_days}d` : "0d"),
-            el("td", null, createStatusBadge(tx.effective_status, tx.overdue_days)),
+            el("td", null, [
+              createStatusBadge(tx.effective_status, tx.overdue_days),
+              ...(tx.is_lost ? [el("div", { className: "cell-sub" }, `Marked lost by ${tx.lost_by_name || "staff"} (${tx.lost_by_code || "—"})`)] : []),
+            ]),
             el("td", { className: "text-right" }, actionNode),
           ])
         );

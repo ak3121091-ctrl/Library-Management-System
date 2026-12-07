@@ -42,7 +42,7 @@ def search_students():
             f"""
             SELECT u.id, u.user_code, u.full_name, u.email, u.student_id,
                    (SELECT COUNT(*) FROM transactions t
-                    WHERE t.status = 'issued'
+                    WHERE t.status = 'issued' AND t.is_lost = 0
                       AND (t.user_id = u.id OR LOWER(t.borrower_id) = LOWER(COALESCE(u.student_id, '')))) AS active_loans_count,
                    (SELECT COALESCE(SUM(f.amount - f.paid_amount), 0) FROM fines f
                     WHERE f.status IN ('unpaid', 'partial')

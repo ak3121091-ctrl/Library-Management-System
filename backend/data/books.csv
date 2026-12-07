@@ -1,1 +1,6 @@
 book_id,title,author,isbn,category,publisher,publication_year,total_copies,available_copies
+BK-0001,"Python Crash Course, 3rd Edition",Eric Matthes,9781718502086,Python Programming,No Starch Press,2023,5,5
+BK-0002,"Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow, 3rd Edition",Aurélien Géron,9781098125967,Machine Learning,O'Reilly Media,2022,3,3
+BK-0003,"Introduction to Algorithms, 4th Edition",Thomas H. Cormen; Charles E. Leiserson; Ronald L. Rivest; Clifford Stein,9780262046305,Algorithms and Data Structures,The MIT Press,2022,5,5
+BK-0004,"Data Structure and Algorithm in C++, 4th Edition",Adam Drozdek,9788131521267,DSA with C++,Cengage India,2013,4,4
+BK-0005,"Database System Concepts, 7th Edition",Abraham Silberschatz; Henry F. Korth; S. Sudarshan,9780078022159,Database Management Systems,McGraw-Hill,2019,4,4

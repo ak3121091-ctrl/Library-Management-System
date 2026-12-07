@@ -12,7 +12,7 @@ from backend.services.exceptions import ValidationError
 from backend.services.fine_service import FineService
 from backend.services.reservation_service import ReservationService
 from backend.services.transaction_service import TransactionService
-from backend.utils.security import get_session_user, require_roles
+from backend.utils.security import get_client_ip, get_session_user, require_roles
 
 student_bp = Blueprint("student", __name__, url_prefix="/api/student")
 
@@ -22,7 +22,7 @@ def _db() -> Database:
 
 
 def _ip() -> str:
-    return request.headers.get("X-Forwarded-For", request.remote_addr or "127.0.0.1").split(",")[0].strip()
+    return get_client_ip()
 
 
 @student_bp.get("/dashboard")

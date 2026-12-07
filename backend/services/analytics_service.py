@@ -26,7 +26,7 @@ class AnalyticsService:
                 """
                 SELECT UPPER(t.book_id) AS bid,
                        COUNT(*) AS issue_count,
-                       SUM(CASE WHEN t.status = 'issued' THEN 1 ELSE 0 END) AS currently_issued,
+                       SUM(CASE WHEN t.status = 'issued' AND COALESCE(t.is_lost, 0) = 0 THEN 1 ELSE 0 END) AS currently_issued,
                        MAX(t.book_title_snapshot) AS snap_title,
                        MAX(t.book_author_snapshot) AS snap_author,
                        b.book_id, b.title, b.author, b.category, b.isbn,
@@ -164,7 +164,7 @@ class AnalyticsService:
             user_id=student_user["id"],
             student_id=student_user.get("student_id"),
         )
-        active_loans = [tx for tx in my_loans if tx["status"] == "issued"]
+        active_loans = [tx for tx in my_loans if tx["status"] == "issued" and not tx.get("is_lost", False)]
         overdue_loans = [tx for tx in active_loans if tx["is_overdue"]]
         my_reservations = res_service.list_reservations(user_id=student_user["id"])
         active_reservations = [r for r in my_reservations if r["status"] == "active"]
@@ -198,7 +198,7 @@ class AnalyticsService:
         with self.db.connection() as conn:
             books = conn.execute("SELECT * FROM books ORDER BY book_id ASC").fetchall()
             active_rows = conn.execute(
-                "SELECT UPPER(book_id) AS bid, COUNT(*) AS cnt FROM transactions WHERE status = 'issued' GROUP BY UPPER(book_id)"
+                "SELECT UPPER(book_id) AS bid, COUNT(*) AS cnt FROM transactions WHERE status = 'issued' AND is_lost = 0 GROUP BY UPPER(book_id)"
             ).fetchall()
 
         active_counts = {r["bid"]: int(r["cnt"]) for r in active_rows}

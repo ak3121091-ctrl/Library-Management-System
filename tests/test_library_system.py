@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import csv
+import logging
+import os
 import subprocess
 import sys
+import zipfile
 from datetime import date, timedelta
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -15,6 +19,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from backend.app import create_app  # noqa: E402
+from backend.cli import build_distributable_zip  # noqa: E402
 from backend.database import Database  # noqa: E402
 from backend.services.auth_service import AuthService  # noqa: E402
 from backend.utils.csv_handler import BOOKS_HEADERS, TRANSACTIONS_HEADERS  # noqa: E402
@@ -692,3 +697,495 @@ def test_cli_seed_users_is_idempotent(tmp_path: Path):
     run2 = subprocess.run(cmd, cwd=str(PROJECT_ROOT), capture_output=True, text=True, check=False)
     assert run2.returncode == 0, run2.stderr
     assert "ALREADY EXISTS (skipped)" in run2.stdout
+
+
+# =====================================================================
+# 6. CLI PASSWORD RESET, ENV SYNC, LOGGING, PROXIES, CORS & PACKAGING
+# =====================================================================
+
+
+def test_cli_reset_password_and_env_sync_preserves_users_and_history(tmp_path: Path):
+    data_dir = tmp_path / "cli_reset_data"
+    seed_cmd = [
+        sys.executable,
+        "-m",
+        "backend.cli",
+        "--data-dir",
+        str(data_dir),
+        "seed-users",
+        "--admin-password",
+        TEST_ADMIN_PW,
+        "--cashier-password",
+        TEST_CASHIER_PW,
+        "--student-password",
+        TEST_STUDENT_PW,
+    ]
+    assert subprocess.run(seed_cmd, cwd=str(PROJECT_ROOT), capture_output=True, text=True).returncode == 0
+
+    # Record user IDs & initial activity count before CLI reset
+    db = Database(data_dir=data_dir)
+    with db.connection() as conn:
+        before_ids = {
+            r["email"]: r["id"]
+            for r in conn.execute("SELECT id, email FROM users ORDER BY id").fetchall()
+        }
+        before_logs = conn.execute("SELECT COUNT(*) FROM activity_logs").fetchone()[0]
+
+    # Reject weak password via CLI
+    weak_cmd = [
+        sys.executable,
+        "-m",
+        "backend.cli",
+        "--data-dir",
+        str(data_dir),
+        "reset-password",
+        "--identifier",
+        "admin@libracore.local",
+        "--password",
+        "weak",
+    ]
+    weak_run = subprocess.run(weak_cmd, cwd=str(PROJECT_ROOT), capture_output=True, text=True)
+    assert weak_run.returncode != 0
+
+    # Reset Admin by email, Cashier by user_code, and Student via env var
+    env_with_pw = os.environ.copy()
+    env_with_pw["LIBRACORE_STUDENT_TEMP_TEST"] = NEW_STRONG_PW
+
+    for ident, extra in [
+        ("admin@libracore.local", ["--password", NEW_STRONG_PW]),
+        ("CSH-0001", ["--password", NEW_STRONG_PW]),
+        ("student01@libracore.local", ["--password-env", "LIBRACORE_STUDENT_TEMP_TEST"]),
+    ]:
+        reset_cmd = [
+            sys.executable,
+            "-m",
+            "backend.cli",
+            "--data-dir",
+            str(data_dir),
+            "reset-password",
+            "--identifier",
+            ident,
+            *extra,
+        ]
+        res = subprocess.run(reset_cmd, cwd=str(PROJECT_ROOT), capture_output=True, text=True, env=env_with_pw)
+        assert res.returncode == 0, res.stderr
+        assert NEW_STRONG_PW not in res.stdout
+        assert NEW_STRONG_PW not in res.stderr
+        assert "must_change_password=True" in res.stdout
+
+    # Sync all 3 accounts from env vars and verify existing IDs & activity logs preserved
+    sync_env = os.environ.copy()
+    sync_env["LIBRACORE_ADMIN_PASSWORD"] = "SyncAdmin#2026!"
+    sync_env["LIBRACORE_CASHIER_PASSWORD"] = "SyncCashier#2026!"
+    sync_env["LIBRACORE_STUDENT_PASSWORD"] = "SyncStudent#2026!"
+    sync_cmd = [
+        sys.executable,
+        "-m",
+        "backend.cli",
+        "--data-dir",
+        str(data_dir),
+        "sync-env-passwords",
+    ]
+    sync_res = subprocess.run(sync_cmd, cwd=str(PROJECT_ROOT), capture_output=True, text=True, env=sync_env)
+    assert sync_res.returncode == 0, sync_res.stderr
+    assert "SyncAdmin#2026!" not in sync_res.stdout
+
+    with db.connection() as conn:
+        rows = conn.execute("SELECT id, email, password_hash, must_change_password FROM users").fetchall()
+        after_ids = {r["email"]: r["id"] for r in rows}
+        assert after_ids == before_ids
+        assert all(r["must_change_password"] == 1 for r in rows)
+        assert all(r["password_hash"].startswith(("scrypt:", "pbkdf2:")) for r in rows)
+        after_logs = conn.execute("SELECT COUNT(*) FROM activity_logs").fetchone()[0]
+        assert after_logs > before_logs
+
+    # Confirm updated password logs in and requires rotation on first login
+    flask_app = create_app(data_dir=data_dir)
+    c = CsrfClient(flask_app.test_client())
+    assert c.login("admin@libracore.local", "SyncAdmin#2026!").status_code == 200
+    assert c.get("/api/books").status_code == 403
+    rot = c.post(
+        "/api/auth/change-password",
+        json={
+            "current_password": "SyncAdmin#2026!",
+            "new_password": "FinalAdmin#2026!",
+            "confirm_password": "FinalAdmin#2026!",
+        },
+    )
+    assert rot.status_code == 200
+    assert rot.get_json()["user"]["must_change_password"] is False
+    c.csrf_token = rot.get_json()["csrf_token"]
+    assert c.get("/api/books").status_code == 200
+
+
+def test_password_reset_token_never_logged_in_production_and_uses_smtp_when_configured(
+    tmp_path: Path, monkeypatch, caplog
+):
+    data_dir = tmp_path / "mailer_data"
+    flask_app = create_app(data_dir=data_dir)
+    auth: AuthService = flask_app.extensions["auth_service"]
+    auth.create_staff_account(
+        full_name="Mail User",
+        email="mailuser@libracore.local",
+        password=TEST_STUDENT_PW,
+        role="student",
+        must_change_password=False,
+        student_id="STU-MAIL-1",
+    )
+
+    # 1. Production mode without SMTP must NEVER log the raw token
+    monkeypatch.setenv("LIBRACORE_ENV", "production")
+    monkeypatch.delenv("LIBRACORE_SMTP_HOST", raising=False)
+    caplog.clear()
+    with caplog.at_level(logging.DEBUG):
+        prod_token = auth.create_reset_token("mailuser@libracore.local", ip_address="127.0.0.1")
+    assert prod_token
+    combined_prod_logs = "\n".join(rec.getMessage() for rec in caplog.records)
+    assert prod_token not in combined_prod_logs
+    assert "suppressed in production" in combined_prod_logs
+
+    # 2. When SMTP is configured, send email via SMTP and do NOT log raw token
+    monkeypatch.setenv("LIBRACORE_SMTP_HOST", "smtp.example.local")
+    monkeypatch.setenv("LIBRACORE_SMTP_PORT", "587")
+    monkeypatch.setenv("LIBRACORE_SMTP_FROM", "library@example.local")
+    smtp_instance = MagicMock()
+    smtp_cm = MagicMock()
+    smtp_cm.__enter__.return_value = smtp_instance
+    caplog.clear()
+    with patch("backend.utils.mailer.smtplib.SMTP", return_value=smtp_cm) as smtp_cls:
+        with caplog.at_level(logging.DEBUG):
+            smtp_token = auth.create_reset_token("mailuser@libracore.local", ip_address="127.0.0.1")
+    assert smtp_token
+    smtp_cls.assert_called_once_with("smtp.example.local", 587, timeout=10)
+    smtp_instance.starttls.assert_called_once()
+    smtp_instance.send_message.assert_called_once()
+    sent_msg = smtp_instance.send_message.call_args[0][0]
+    assert smtp_token in sent_msg.get_content()
+    combined_smtp_logs = "\n".join(rec.getMessage() for rec in caplog.records)
+    assert smtp_token not in combined_smtp_logs
+
+    # 3. Development mode without SMTP clearly marks dev-only log
+    monkeypatch.setenv("LIBRACORE_ENV", "development")
+    monkeypatch.delenv("LIBRACORE_SMTP_HOST", raising=False)
+    caplog.clear()
+    with caplog.at_level(logging.INFO):
+        dev_token = auth.create_reset_token("mailuser@libracore.local", ip_address="127.0.0.1")
+    assert dev_token
+    combined_dev_logs = "\n".join(rec.getMessage() for rec in caplog.records)
+    assert "[DEV ONLY" in combined_dev_logs
+    assert dev_token in combined_dev_logs
+
+
+def test_trusted_proxy_ip_handling_and_spoof_protection(tmp_path: Path, monkeypatch):
+    # 1. Default (no trusted proxies): arbitrary X-Forwarded-For is ignored
+    monkeypatch.delenv("LIBRACORE_TRUSTED_PROXIES", raising=False)
+    app_untrusted = create_app(data_dir=tmp_path / "untrusted")
+    app_untrusted.extensions["auth_service"].create_staff_account(
+        full_name="Proxy Test",
+        email="proxy@libracore.local",
+        password=TEST_STUDENT_PW,
+        role="student",
+        must_change_password=False,
+        student_id="STU-PRX-1",
+    )
+    client_u = app_untrusted.test_client()
+    client_u.post(
+        "/api/auth/login",
+        json={"identifier": "proxy@libracore.local", "password": TEST_STUDENT_PW},
+        headers={"X-Forwarded-For": "203.0.113.99"},
+    )
+    with app_untrusted.extensions["db"].connection() as conn:
+        ip_logged = conn.execute(
+            "SELECT ip_address FROM activity_logs WHERE action = 'USER_LOGIN' ORDER BY id DESC LIMIT 1"
+        ).fetchone()["ip_address"]
+    assert ip_logged == "127.0.0.1"
+
+    # 2. Explicitly configured trusted proxy honors X-Forwarded-For (right-to-left untrusted hop)
+    monkeypatch.setenv("LIBRACORE_TRUSTED_PROXIES", "127.0.0.1, 10.0.0.0/8")
+    app_trusted = create_app(data_dir=tmp_path / "trusted")
+    app_trusted.extensions["auth_service"].create_staff_account(
+        full_name="Proxy Test 2",
+        email="proxy2@libracore.local",
+        password=TEST_STUDENT_PW,
+        role="student",
+        must_change_password=False,
+        student_id="STU-PRX-2",
+    )
+    client_t = app_trusted.test_client()
+    client_t.post(
+        "/api/auth/login",
+        json={"identifier": "proxy2@libracore.local", "password": TEST_STUDENT_PW},
+        headers={"X-Forwarded-For": "198.51.100.42, 10.0.0.5"},
+    )
+    with app_trusted.extensions["db"].connection() as conn:
+        ip_logged_t = conn.execute(
+            "SELECT ip_address FROM activity_logs WHERE action = 'USER_LOGIN' ORDER BY id DESC LIMIT 1"
+        ).fetchone()["ip_address"]
+    assert ip_logged_t == "198.51.100.42"
+
+
+def test_cors_allowlist_and_production_secure_cookie_and_csrf(tmp_path: Path, monkeypatch):
+    # Default: no origins allowed, no reflection of arbitrary Origin
+    monkeypatch.delenv("LIBRACORE_CORS_ALLOWED_ORIGINS", raising=False)
+    monkeypatch.setenv("LIBRACORE_ENV", "production")
+    prod_app = create_app(data_dir=tmp_path / "prod")
+    assert prod_app.config["SESSION_COOKIE_SECURE"] is True
+
+    prod_app.extensions["auth_service"].create_staff_account(
+        full_name="Prod Admin",
+        email="admin@libracore.local",
+        password=TEST_ADMIN_PW,
+        role="admin",
+        must_change_password=False,
+    )
+    raw = prod_app.test_client()
+    evil_get = raw.get("/api/health", headers={"Origin": "https://evil.example"})
+    assert "Access-Control-Allow-Origin" not in evil_get.headers
+    assert "Access-Control-Allow-Credentials" not in evil_get.headers
+    evil_opt = raw.open("/api/books", method="OPTIONS", headers={"Origin": "https://evil.example"})
+    assert evil_opt.status_code == 403
+
+    # Session cookie carries Secure flag in production
+    login_res = raw.post(
+        "/api/auth/login",
+        json={"identifier": "admin@libracore.local", "password": TEST_ADMIN_PW},
+    )
+    assert login_res.status_code == 200
+    cookie_header = ";".join(login_res.headers.getlist("Set-Cookie"))
+    assert "HttpOnly" in cookie_header
+    assert "Secure" in cookie_header
+
+    # CSRF check fails when X-CSRF-Token omitted on mutating endpoints
+    assert raw.post("/api/books", json=_sample_book()).status_code == 403
+    assert raw.post("/api/auth/logout", json={}).status_code == 403
+
+    # Explicit CORS allowlist only allows listed origins
+    monkeypatch.setenv("LIBRACORE_CORS_ALLOWED_ORIGINS", "https://portal.libracore.edu")
+    cors_app = create_app(data_dir=tmp_path / "cors")
+    cors_raw = cors_app.test_client()
+    ok_res = cors_raw.get("/api/health", headers={"Origin": "https://portal.libracore.edu"})
+    assert ok_res.headers.get("Access-Control-Allow-Origin") == "https://portal.libracore.edu"
+    assert ok_res.headers.get("Access-Control-Allow-Credentials") == "true"
+    blocked_res = cors_raw.get("/api/health", headers={"Origin": "https://attacker.example"})
+    assert "Access-Control-Allow-Origin" not in blocked_res.headers
+
+
+def test_distributable_zip_excludes_sensitive_and_runtime_files(tmp_path: Path):
+    src = tmp_path / "repo"
+    (src / "backend" / "data" / "backups").mkdir(parents=True)
+    (src / "backend" / "__pycache__").mkdir(parents=True)
+    (src / "backend" / "pycache").mkdir(parents=True)
+    (src / ".git").mkdir()
+    (src / ".venv").mkdir()
+    (src / ".pytest_cache").mkdir()
+
+    # Files that MUST be included
+    (src / "backend" / "app.py").write_text("# app", encoding="utf-8")
+    (src / ".env.example").write_text("LIBRACORE_ENV=development", encoding="utf-8")
+    (src / ".gitignore").write_text(".env\n", encoding="utf-8")
+
+    # Files that MUST be excluded
+    (src / ".git" / "config").write_text("git", encoding="utf-8")
+    (src / ".venv" / "pyvenv.cfg").write_text("venv", encoding="utf-8")
+    (src / ".pytest_cache" / "README.md").write_text("cache", encoding="utf-8")
+    (src / "backend" / "__pycache__" / "app.cpython-312.pyc").write_bytes(b"pyc")
+    (src / "backend" / "pycache" / "junk.txt").write_text("junk", encoding="utf-8")
+    (src / ".env").write_text("LIBRACORE_ADMIN_PASSWORD=secret", encoding="utf-8")
+    (src / "backend" / "data" / ".secret_key").write_text("secret", encoding="utf-8")
+    (src / "backend" / "data" / "libracore.db").write_bytes(b"sqlite")
+    (src / "backend" / "data" / "libracore.db-wal").write_bytes(b"wal")
+    (src / "backend" / "data" / "backups" / "books.csv.bak").write_text("bak", encoding="utf-8")
+
+    out_zip = tmp_path / "dist" / "libracore-test.zip"
+    build_distributable_zip(src, out_zip)
+
+    with zipfile.ZipFile(out_zip, "r") as zf:
+        names = set(zf.namelist())
+
+    assert names == {".env.example", ".gitignore", "backend/app.py"}
+
+
+def test_registration_generates_permanent_student_id(app, anon_client):
+    response = anon_client.raw.post(
+        "/api/auth/register",
+        json={
+            "full_name": "Generated ID Student",
+            "email": "generated-id@uni.edu",
+            "password": TEST_STUDENT_PW,
+            "confirm_password": TEST_STUDENT_PW,
+            "terms_accepted": True,
+        },
+    )
+    assert response.status_code == 201
+    user = response.get_json()["user"]
+    assert user["student_id"].startswith(f"STU-{date.today().year}-")
+    assert user["student_id"] == f"STU-{date.today().year}-0002"
+
+
+def test_staff_snapshots_and_lost_book_reconciliation(admin_client, cashier_client):
+    admin_client.post("/api/books", json=_sample_book(total_copies=2))
+    issued = cashier_client.post(
+        "/api/issue",
+        json={"book_id": "BK-0001", "borrower_id": "STU-2026-001", "borrower_name": "Typed Wrong Name"},
+    )
+    assert issued.status_code == 201
+    tx = issued.get_json()["transaction"]
+    assert tx["borrower_name"] == "Test Student"
+    assert tx["issued_by_name"] == "Test Cashier"
+    assert tx["issued_by_code"] == "CSH-0001"
+
+    lost = cashier_client.post(f"/api/transactions/{tx['issue_id']}/lost", json={})
+    assert lost.status_code == 200
+    lost_tx = lost.get_json()["transaction"]
+    assert lost_tx["is_lost"] is True
+    assert lost_tx["effective_status"] == "lost"
+    assert lost_tx["lost_by_name"] == "Test Cashier"
+
+    book_after_loss = admin_client.get("/api/books/BK-0001").get_json()["book"]
+    assert book_after_loss["total_copies"] == 1
+    assert book_after_loss["available_copies"] == 1
+
+    found = cashier_client.post("/api/return", json={"issue_id": tx["issue_id"]})
+    assert found.status_code == 200
+    found_tx = found.get_json()["transaction"]
+    assert found_tx["status"] == "returned"
+    assert found_tx["returned_to_name"] == "Test Cashier"
+    assert found_tx["returned_to_code"] == "CSH-0001"
+    book_after_found = admin_client.get("/api/books/BK-0001").get_json()["book"]
+    assert book_after_found["total_copies"] == 2
+    assert book_after_found["available_copies"] == 2
+
+
+def test_digital_reader_requires_active_issue_and_saves_learning_data(admin_client, cashier_client, student_client):
+    from io import BytesIO
+
+    admin_client.post("/api/books", json=_sample_book(total_copies=2))
+    text = (
+        "Distributed architecture improves system reliability through independent components.\n\n"
+        "Concurrency management prevents conflicting operations during simultaneous requests.\n\n"
+        "Observability combines metrics logging tracing and diagnostics for modern services.\n\n"
+        "Authentication verifies identity before authorization grants resource permissions.\n\n"
+        "Transactional consistency protects records during important database updates.\n\n"
+        + ("Reliable systems preserve state across failures and coordinate independent services. " * 80)
+    )
+    upload = admin_client.post(
+        "/api/admin/digital-books/BK-0001",
+        data={"file": (BytesIO(text.encode("utf-8")), "systems-notes.txt")},
+        content_type="multipart/form-data",
+    )
+    assert upload.status_code == 201
+
+    # Digital content is not readable until the student has an active physical issue.
+    assert student_client.get("/api/student/reading/BK-0001/page?page=1").status_code == 404
+    issued = cashier_client.post(
+        "/api/issue",
+        json={"book_id": "BK-0001", "borrower_id": "STU-2026-001", "borrower_name": "Test Student"},
+    )
+    assert issued.status_code == 201
+
+    books = student_client.get("/api/student/reading/books").get_json()["books"]
+    assert books[0]["has_digital"] == 1
+    page = student_client.get("/api/student/reading/BK-0001/page?page=1").get_json()
+    assert "Distributed architecture" in page["text"]
+
+    # The server must not trust a forged client page count to unlock the quiz early.
+    spoofed_progress = student_client.post(
+        "/api/student/reading/BK-0001/progress",
+        json={"page": 1, "total_pages": 1},
+    )
+    assert spoofed_progress.status_code == 200
+    spoofed_data = spoofed_progress.get_json()["progress"]
+    assert spoofed_data["total_pages"] == page["total_pages"]
+    assert spoofed_data["progress_pct"] < 100
+    assert spoofed_data["completed"] is False
+
+    progress = student_client.post(
+        "/api/student/reading/BK-0001/progress",
+        json={"page": page["total_pages"], "total_pages": 1},
+    )
+    assert progress.status_code == 200
+    assert progress.get_json()["progress"]["completed"] is True
+
+    annotation = student_client.post(
+        "/api/student/reading/BK-0001/annotations",
+        json={"kind": "highlight", "page_number": 1, "selected_text": "Distributed architecture"},
+    )
+    assert annotation.status_code == 201
+
+    quiz = student_client.get("/api/student/reading/BK-0001/quiz")
+    assert quiz.status_code == 200
+    quiz_data = quiz.get_json()["quiz"]
+    submitted = student_client.post(
+        f"/api/student/reading/BK-0001/quiz/{quiz_data['quiz_id']}/submit",
+        json={"answers": [question["options"][0] for question in quiz_data["questions"]]},
+    )
+    assert submitted.status_code == 200
+    assert submitted.get_json()["result"]["total_questions"] >= 3
+
+
+def test_epub_nested_opf_and_case_insensitive_book_id_reading(admin_client, cashier_client, student_client):
+    from io import BytesIO
+
+    admin_client.post("/api/books", json=_sample_book(total_copies=2))
+
+    epub_buf = BytesIO()
+    with zipfile.ZipFile(epub_buf, "w") as zf:
+        zf.writestr(
+            "META-INF/container.xml",
+            '<?xml version="1.0"?><container version="1.0"><rootfiles>'
+            '<rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>'
+            "</rootfiles></container>",
+        )
+        zf.writestr(
+            "OEBPS/content.opf",
+            '<?xml version="1.0"?><package><manifest>'
+            '<item id="ch1" href="Text/chapter%201.xhtml#start" media-type="application/xhtml+xml"/>'
+            "</manifest><spine><itemref idref=\"ch1\"/></spine></package>",
+        )
+        zf.writestr(
+            "OEBPS/Text/chapter 1.xhtml",
+            "<html><body>"
+            "<p>Structured modularity enables independent verification across distributed software components during development.</p>"
+            "<p>Deterministic regression checks catch platform specific path errors before production deployment.</p>"
+            "<p>Persistent annotations keep student study notes synchronized with each digital reading page.</p>"
+            "<p>Transactional consistency protects records during important database updates and concurrent circulation operations.</p>"
+            "</body></html>",
+        )
+    epub_buf.seek(0)
+
+    upload = admin_client.post(
+        "/api/admin/digital-books/bk-0001",
+        data={"file": (epub_buf, "handbook.epub")},
+        content_type="multipart/form-data",
+    )
+    assert upload.status_code == 201
+    assert upload.get_json()["digital_book"]["book_id"] == "BK-0001"
+
+    issued = cashier_client.post(
+        "/api/issue",
+        json={"book_id": "BK-0001", "borrower_id": "STU-2026-001", "borrower_name": "Test Student"},
+    )
+    assert issued.status_code == 201
+
+    page = student_client.get("/api/student/reading/bk-0001/page?page=1")
+    assert page.status_code == 200
+    assert "Structured modularity" in page.get_json()["text"]
+
+    progress = student_client.post("/api/student/reading/bk-0001/progress", json={"page": 1})
+    assert progress.status_code == 200
+    assert progress.get_json()["progress"]["completed"] is True
+
+    note = student_client.post(
+        "/api/student/reading/bk-0001/annotations",
+        json={"kind": "note", "page_number": 1, "note_text": "Key concept"},
+    )
+    assert note.status_code == 201
+
+    quiz = student_client.get("/api/student/reading/bk-0001/quiz")
+    assert quiz.status_code == 200
+    quiz_data = quiz.get_json()["quiz"]
+    submitted = student_client.post(
+        f"/api/student/reading/bk-0001/quiz/{quiz_data['quiz_id']}/submit",
+        json={"answers": [q["options"][0] for q in quiz_data["questions"]]},
+    )
+    assert submitted.status_code == 200

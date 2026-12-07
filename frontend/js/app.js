@@ -71,6 +71,14 @@
       title: "My Loans & History",
       subtitle: "Track your active loans, due dates, and past returns",
     },
+    "student-reading": {
+      title: "My Reading",
+      subtitle: "Read issued digital books, save your place, and track your learning streak",
+    },
+    "admin-digital-books": {
+      title: "Digital Book Content",
+      subtitle: "Manage authorized digital editions for student reading",
+    },
     "student-reservations": {
       title: "My Reservations",
       subtitle: "Manage your active book holds and reservation history",
@@ -540,6 +548,9 @@
     if (window.PortalsModule) {
       window.PortalsModule.onNavigate(viewName);
     }
+    if (window.ReaderModule) {
+      window.ReaderModule.onNavigate(viewName);
+    }
   }
 
   function populateSettingsForm() {
@@ -761,6 +772,11 @@
     const ok = await bootstrapSession();
     if (!ok) return;
 
+    const generatedStudentId = window.sessionStorage.getItem("libracore_new_student_id");
+    if (generatedStudentId) {
+      window.sessionStorage.removeItem("libracore_new_student_id");
+      showToast(`Registration successful. Your permanent Student ID is ${generatedStudentId}.`, "success");
+    }
     const initialHash = window.location.hash.replace("#", "").trim();
     const startView = LMS.currentUser.must_change_password
       ? "change-password"

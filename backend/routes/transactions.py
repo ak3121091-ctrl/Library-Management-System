@@ -5,7 +5,7 @@ from __future__ import annotations
 from flask import Blueprint, current_app, jsonify, request
 
 from backend.services.transaction_service import TransactionService
-from backend.utils.security import get_session_user, require_roles
+from backend.utils.security import get_client_ip, get_session_user, require_roles
 
 transactions_bp = Blueprint("transactions", __name__, url_prefix="/api")
 
@@ -15,7 +15,7 @@ def _service() -> TransactionService:
 
 
 def _ip() -> str:
-    return request.headers.get("X-Forwarded-For", request.remote_addr or "127.0.0.1").split(",")[0].strip()
+    return get_client_ip()
 
 
 @transactions_bp.post("/issue")
@@ -26,6 +26,13 @@ def issue_book():
         return jsonify({"error": "Invalid or missing JSON payload."}), 400
     transaction = _service().issue_book(payload, actor_user=get_session_user(), ip_address=_ip())
     return jsonify({"message": "Book issued successfully.", "transaction": transaction}), 201
+
+
+@transactions_bp.post("/transactions/<issue_id>/lost")
+@require_roles("admin", "cashier")
+def mark_book_lost(issue_id: str):
+    transaction = _service().mark_lost(issue_id, actor_user=get_session_user(), ip_address=_ip())
+    return jsonify({"message": "Book marked as lost.", "transaction": transaction}), 200
 
 
 @transactions_bp.post("/return")

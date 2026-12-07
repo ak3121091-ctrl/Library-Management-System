@@ -200,7 +200,7 @@ class BookService:
             if row is None:
                 raise NotFoundError(f"Book '{book_id}' was not found.")
             active_issues = conn.execute(
-                "SELECT COUNT(*) FROM transactions WHERE UPPER(book_id) = UPPER(?) AND status = 'issued'",
+                "SELECT COUNT(*) FROM transactions WHERE UPPER(book_id) = UPPER(?) AND status = 'issued' AND is_lost = 0",
                 (row["book_id"],),
             ).fetchone()[0]
             active_res = conn.execute(
@@ -319,7 +319,7 @@ class BookService:
 
             canonical_id = existing["book_id"]
             active_issued = conn.execute(
-                "SELECT COUNT(*) FROM transactions WHERE UPPER(book_id) = UPPER(?) AND status = 'issued'",
+                "SELECT COUNT(*) FROM transactions WHERE UPPER(book_id) = UPPER(?) AND status = 'issued' AND is_lost = 0",
                 (canonical_id,),
             ).fetchone()[0]
 
@@ -384,7 +384,7 @@ class BookService:
 
             canonical_id = existing["book_id"]
             active_issued = conn.execute(
-                "SELECT COUNT(*) FROM transactions WHERE UPPER(book_id) = UPPER(?) AND status = 'issued'",
+                "SELECT COUNT(*) FROM transactions WHERE UPPER(book_id) = UPPER(?) AND status = 'issued' AND is_lost = 0",
                 (canonical_id,),
             ).fetchone()[0]
             if active_issued > 0:

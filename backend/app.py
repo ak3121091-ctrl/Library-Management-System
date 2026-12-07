@@ -1,4 +1,4 @@
-"""Flask application factory and entrypoint for LibraCore 2.0."""
+"""Flask application factory and entrypoint for LibraCore 2.1.2."""
 
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ from backend.routes.books import books_bp  # noqa: E402
 from backend.routes.cashier import cashier_bp  # noqa: E402
 from backend.routes.student import student_bp  # noqa: E402
 from backend.routes.transactions import transactions_bp  # noqa: E402
+from backend.routes.reading import reading_bp  # noqa: E402
 from backend.services.activity_service import ActivityService  # noqa: E402
 from backend.services.analytics_service import AnalyticsService  # noqa: E402
 from backend.services.auth_service import AuthService  # noqa: E402
@@ -32,10 +33,21 @@ from backend.services.exceptions import ServiceError  # noqa: E402
 from backend.services.fine_service import FineService  # noqa: E402
 from backend.services.reservation_service import ReservationService  # noqa: E402
 from backend.services.transaction_service import TransactionService  # noqa: E402
+from backend.services.reading_service import ReadingService  # noqa: E402
+from backend.utils.mailer import is_production_env  # noqa: E402
 from backend.utils.migration import migrate_csv_to_sqlite  # noqa: E402
-from backend.utils.security import get_session_user  # noqa: E402
+from backend.utils.security import get_session_user, parse_trusted_proxies  # noqa: E402
 
 FRONTEND_DIR = PROJECT_ROOT / "frontend"
+
+
+def _parse_cors_origins(raw_value: str) -> tuple[str, ...]:
+    origins = []
+    for item in str(raw_value or "").split(","):
+        cleaned = item.strip().rstrip("/")
+        if cleaned and cleaned != "*":
+            origins.append(cleaned)
+    return tuple(dict.fromkeys(origins))
 
 
 def _resolve_secret_key(data_dir: Path) -> str:
@@ -53,20 +65,28 @@ def _resolve_secret_key(data_dir: Path) -> str:
 
 
 def create_app(data_dir: Optional[Path | str] = None, auto_migrate_csv: bool = True) -> Flask:
-    """Create and configure the LibraCore 2.0 Flask application instance."""
+    """Create and configure the LibraCore 2.1.2 Flask application instance."""
     load_env_file(PROJECT_ROOT / ".env")
     app = Flask(__name__, static_folder=str(FRONTEND_DIR), static_url_path="")
 
     db = Database(data_dir=data_dir)
     app.secret_key = _resolve_secret_key(db.data_dir)
 
-    cookie_secure = os.environ.get("LIBRACORE_COOKIE_SECURE", "false").strip().lower() == "true"
+    raw_cookie_secure = os.environ.get("LIBRACORE_COOKIE_SECURE", "").strip().lower()
+    cookie_secure = is_production_env() or (raw_cookie_secure in ("1", "true", "yes", "on"))
+
+    trusted_proxies = parse_trusted_proxies(os.environ.get("LIBRACORE_TRUSTED_PROXIES", ""))
+    cors_allowed_origins = _parse_cors_origins(os.environ.get("LIBRACORE_CORS_ALLOWED_ORIGINS", ""))
+
     app.config.update(
+        MAX_CONTENT_LENGTH=31 * 1024 * 1024,
         SESSION_COOKIE_NAME="libracore_session",
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=cookie_secure,
         PERMANENT_SESSION_LIFETIME=timedelta(days=14),
+        TRUSTED_PROXIES=trusted_proxies,
+        CORS_ALLOWED_ORIGINS=cors_allowed_origins,
     )
 
     # One-time safe migration if SQLite has no books/transactions and legacy CSVs have records
@@ -90,6 +110,17 @@ def create_app(data_dir: Optional[Path | str] = None, auto_migrate_csv: bool = T
     app.extensions["reservation_service"] = ReservationService(db)
     app.extensions["fine_service"] = FineService(db)
     app.extensions["analytics_service"] = AnalyticsService(db)
+    app.extensions["reading_service"] = ReadingService(db)
+
+    @app.before_request
+    def handle_cors_preflight():
+        if request.method == "OPTIONS" and request.path.startswith("/api/"):
+            origin = request.headers.get("Origin", "").strip().rstrip("/")
+            allowed_origins = app.config.get("CORS_ALLOWED_ORIGINS", ())
+            if origin and origin not in allowed_origins:
+                return jsonify({"error": "Origin not permitted by CORS policy."}), 403
+            return ("", 204)
+        return None
 
     @app.after_request
     def apply_security_headers(response):
@@ -97,12 +128,14 @@ def create_app(data_dir: Optional[Path | str] = None, auto_migrate_csv: bool = T
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         if request.path.startswith("/api/"):
-            origin = request.headers.get("Origin")
-            if origin:
+            origin = request.headers.get("Origin", "").strip().rstrip("/")
+            allowed_origins = app.config.get("CORS_ALLOWED_ORIGINS", ())
+            if origin and origin in allowed_origins:
                 response.headers["Access-Control-Allow-Origin"] = origin
                 response.headers["Access-Control-Allow-Credentials"] = "true"
                 response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
                 response.headers["Access-Control-Allow-Headers"] = "Content-Type, X-CSRF-Token"
+                response.headers.add("Vary", "Origin")
         return response
 
     app.register_blueprint(auth_bp)
@@ -112,6 +145,7 @@ def create_app(data_dir: Optional[Path | str] = None, auto_migrate_csv: bool = T
     app.register_blueprint(admin_bp)
     app.register_blueprint(cashier_bp)
     app.register_blueprint(student_bp)
+    app.register_blueprint(reading_bp)
 
     @app.errorhandler(ServiceError)
     def handle_service_error(exc: ServiceError):

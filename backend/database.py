@@ -58,7 +58,16 @@ CREATE TABLE IF NOT EXISTS transactions (
     borrower_id TEXT NOT NULL,
     borrower_name TEXT NOT NULL,
     issued_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    issued_by_name TEXT NOT NULL DEFAULT '',
+    issued_by_code TEXT NOT NULL DEFAULT '',
     returned_to_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    returned_to_name TEXT NOT NULL DEFAULT '',
+    returned_to_code TEXT NOT NULL DEFAULT '',
+    is_lost INTEGER NOT NULL DEFAULT 0 CHECK(is_lost IN (0,1)),
+    lost_at TEXT NOT NULL DEFAULT '',
+    lost_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    lost_by_name TEXT NOT NULL DEFAULT '',
+    lost_by_code TEXT NOT NULL DEFAULT '',
     issue_date TEXT NOT NULL,
     due_date TEXT NOT NULL,
     return_date TEXT NOT NULL DEFAULT '',
@@ -122,6 +131,72 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS digital_books (
+    book_id TEXT PRIMARY KEY REFERENCES books(book_id) ON DELETE CASCADE,
+    stored_filename TEXT NOT NULL,
+    original_filename TEXT NOT NULL,
+    file_format TEXT NOT NULL CHECK(file_format IN ('pdf', 'epub', 'txt', 'md')),
+    file_size INTEGER NOT NULL DEFAULT 0,
+    page_count INTEGER NOT NULL DEFAULT 0,
+    pages_json TEXT NOT NULL DEFAULT '[]',
+    uploaded_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    uploaded_by_name TEXT NOT NULL DEFAULT '',
+    uploaded_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS reading_progress (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    book_id TEXT NOT NULL REFERENCES books(book_id) ON DELETE CASCADE,
+    last_page INTEGER NOT NULL DEFAULT 1,
+    total_pages INTEGER NOT NULL DEFAULT 1,
+    progress_pct REAL NOT NULL DEFAULT 0,
+    started_at TEXT NOT NULL,
+    last_read_at TEXT NOT NULL,
+    completed_at TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY(user_id, book_id)
+);
+
+CREATE TABLE IF NOT EXISTS reading_annotations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    book_id TEXT NOT NULL REFERENCES books(book_id) ON DELETE CASCADE,
+    page_number INTEGER NOT NULL,
+    kind TEXT NOT NULL CHECK(kind IN ('highlight', 'note', 'bookmark')),
+    selected_text TEXT NOT NULL DEFAULT '',
+    note_text TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS reading_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    book_id TEXT NOT NULL REFERENCES books(book_id) ON DELETE CASCADE,
+    session_date TEXT NOT NULL,
+    minutes INTEGER NOT NULL DEFAULT 1,
+    pages_read INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL,
+    UNIQUE(user_id, book_id, session_date)
+);
+
+CREATE TABLE IF NOT EXISTS reading_quizzes (
+    quiz_id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    book_id TEXT NOT NULL REFERENCES books(book_id) ON DELETE CASCADE,
+    questions_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS reading_quiz_attempts (
+    attempt_id TEXT PRIMARY KEY,
+    quiz_id TEXT NOT NULL REFERENCES reading_quizzes(quiz_id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    book_id TEXT NOT NULL REFERENCES books(book_id) ON DELETE CASCADE,
+    score INTEGER NOT NULL,
+    total_questions INTEGER NOT NULL,
+    answers_json TEXT NOT NULL,
+    completed_at TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
 CREATE INDEX IF NOT EXISTS idx_users_student_id ON users(student_id);
 CREATE INDEX IF NOT EXISTS idx_books_category ON books(category);
@@ -172,6 +247,41 @@ class Database:
             finally:
                 conn.close()
 
+    @staticmethod
+    def _ensure_legacy_columns(conn: sqlite3.Connection) -> None:
+        """Additive schema migrations for databases created by earlier LibraCore builds."""
+        digital_columns = {row[1] for row in conn.execute("PRAGMA table_info(digital_books)").fetchall()}
+        if digital_columns and "page_count" not in digital_columns:
+            conn.execute("ALTER TABLE digital_books ADD COLUMN page_count INTEGER NOT NULL DEFAULT 0")
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(transactions)").fetchall()}
+        additions = {
+            "issued_by_name": "TEXT NOT NULL DEFAULT ''",
+            "issued_by_code": "TEXT NOT NULL DEFAULT ''",
+            "returned_to_name": "TEXT NOT NULL DEFAULT ''",
+            "returned_to_code": "TEXT NOT NULL DEFAULT ''",
+            "is_lost": "INTEGER NOT NULL DEFAULT 0",
+            "lost_at": "TEXT NOT NULL DEFAULT ''",
+            "lost_by_user_id": "INTEGER REFERENCES users(id) ON DELETE SET NULL",
+            "lost_by_name": "TEXT NOT NULL DEFAULT ''",
+            "lost_by_code": "TEXT NOT NULL DEFAULT ''",
+        }
+        for name, declaration in additions.items():
+            if name not in columns:
+                conn.execute(f"ALTER TABLE transactions ADD COLUMN {name} {declaration}")
+        # Backfill actor snapshots where linked accounts still exist.
+        conn.execute(
+            "UPDATE transactions SET issued_by_name = COALESCE((SELECT full_name FROM users WHERE users.id = transactions.issued_by_user_id), '') WHERE issued_by_name = ''"
+        )
+        conn.execute(
+            "UPDATE transactions SET issued_by_code = COALESCE((SELECT user_code FROM users WHERE users.id = transactions.issued_by_user_id), '') WHERE issued_by_code = ''"
+        )
+        conn.execute(
+            "UPDATE transactions SET returned_to_name = COALESCE((SELECT full_name FROM users WHERE users.id = transactions.returned_to_user_id), '') WHERE returned_to_name = ''"
+        )
+        conn.execute(
+            "UPDATE transactions SET returned_to_code = COALESCE((SELECT user_code FROM users WHERE users.id = transactions.returned_to_user_id), '') WHERE returned_to_code = ''"
+        )
+
     def init_db(self) -> None:
         with self._lock:
             conn = sqlite3.connect(str(self.db_path), timeout=15.0)
@@ -179,6 +289,7 @@ class Database:
                 conn.execute("PRAGMA journal_mode = WAL;")
                 conn.execute("PRAGMA foreign_keys = ON;")
                 conn.executescript(SCHEMA_SQL)
+                self._ensure_legacy_columns(conn)
                 conn.commit()
             finally:
                 conn.close()

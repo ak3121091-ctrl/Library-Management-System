@@ -9,6 +9,7 @@ from backend.services.auth_service import AuthService
 from backend.utils.security import (
     clear_authenticated_session,
     ensure_csrf_token,
+    get_client_ip,
     get_session_user,
     require_auth,
     start_authenticated_session,
@@ -32,7 +33,7 @@ def _activity() -> ActivityService:
 
 
 def _client_ip() -> str:
-    return request.headers.get("X-Forwarded-For", request.remote_addr or "127.0.0.1").split(",")[0].strip()
+    return get_client_ip()
 
 
 @auth_bp.get("/csrf")

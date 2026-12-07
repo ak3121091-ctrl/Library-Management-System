@@ -85,6 +85,10 @@
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
           <span class="nav-label">Browse Catalogue</span>
         </button>
+        <button class="nav-item" type="button" data-view="student-reading" data-roles="student">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5v16.5M8 7h8M8 11h8"/></svg>
+          <span class="nav-label">My Reading</span>
+        </button>
         <button class="nav-item" type="button" data-view="student-loans" data-roles="student">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           <span class="nav-label">My Loans &amp; History</span>
@@ -103,6 +107,10 @@
         </button>
 
         <div class="nav-group-label" data-roles="admin">Administration</div>
+        <button class="nav-item" type="button" data-view="admin-digital-books" data-roles="admin">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5v16.5M8 7h8M8 11h8"/></svg>
+          <span class="nav-label">Digital Book Content</span>
+        </button>
         <button class="nav-item" type="button" data-view="admin-reservations" data-roles="admin">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
           <span class="nav-label">Reservations</span>
@@ -232,7 +240,7 @@
                   <span class="pulse-chip-dot"></span>
                   <span>Admin Command Center</span>
                 </span>
-                <span class="editorial-tag">LibraCore 2.0 · Full Access</span>
+                <span class="editorial-tag">LibraCore 2.1.2 · Full Access</span>
               </div>
               <h2 class="hero-pulse-title" id="hero-cinema-title">
                 <span class="cine-w" style="--ci:0">A</span>
@@ -727,7 +735,7 @@
             <div class="filter-bar">
               <div class="input-with-icon flex-1">
                 <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <input id="tx-search-input" type="search" class="form-control" placeholder="Search by Issue ID, Book, or Borrower..." aria-label="Search transactions" />
+                <input id="tx-search-input" type="search" class="form-control" placeholder="Search by Issue ID, Book, Student, or Staff..." aria-label="Search transactions" />
               </div>
               <select id="tx-status-filter" class="form-control select-compact" aria-label="Filter transactions by status">
                 <option value="all">All Statuses</option>
@@ -735,6 +743,7 @@
                 <option value="issued">Active (Issued)</option>
                 <option value="overdue">Overdue Only</option>
                 <option value="returned">Returned</option>
+                <option value="lost">Lost</option>
               </select>
             </div>
           </div>
@@ -750,7 +759,7 @@
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th>Issue ID</th><th>Book</th><th>Borrower</th>
+                    <th>Issue ID</th><th>Book</th><th>Borrower</th><th>Issued By</th><th>Returned By</th>
                     <th>Issue Date</th><th>Due Date</th><th>Return Date</th>
                     <th>Overdue</th><th>Status</th><th class="text-right">Action</th>
                   </tr>
@@ -1107,6 +1116,36 @@
           </div>
         </section>
 
+        <!-- STUDENT DIGITAL READING VIEW -->
+        <section id="view-student-reading" class="view-section">
+          <div class="reading-summary-bar card">
+            <div><span class="eyebrow">YOUR READING JOURNEY</span><h2 class="card-title">My Issued Books</h2><p class="card-subtitle">Read digital editions of books currently issued to your student account.</p></div>
+            <div class="reading-streak"><span class="streak-flame">✦</span><strong id="reading-streak-count">0 day streak</strong><small id="reading-days-count">0 reading days</small></div>
+          </div>
+          <div id="reading-book-grid" class="reading-book-grid"></div>
+          <div id="reading-books-empty" class="empty-state hidden"><p>You have no active issued books. Borrow a book first, then its digital edition will appear here when the library has uploaded it.</p></div>
+          <section id="reader-workspace" class="reader-workspace hidden">
+            <div class="reader-topbar card">
+              <div><button type="button" class="btn btn-secondary btn-sm" id="reader-back-btn">← My Issued Books</button><h2 id="reader-title" class="reader-heading">Book title</h2><p id="reader-author" class="card-subtitle">Author</p></div>
+              <div class="reader-progress-wrap"><span id="reader-progress-label">0%</span><div class="reader-progress-track"><span id="reader-progress-fill"></span></div><small id="reader-page-label">Page 1</small></div>
+            </div>
+            <div class="reader-toolbar card">
+              <button class="btn btn-secondary btn-sm" id="reader-font-down" type="button">A−</button><button class="btn btn-secondary btn-sm" id="reader-font-up" type="button">A+</button>
+              <button class="btn btn-secondary btn-sm" id="reader-highlight-btn" type="button">Highlight selection</button>
+              <button class="btn btn-secondary btn-sm" id="reader-note-btn" type="button">Add note</button>
+              <button class="btn btn-secondary btn-sm" id="reader-bookmark-btn" type="button">Bookmark page</button>
+              <button class="btn btn-primary btn-sm" id="reader-quiz-btn" type="button" disabled>Revision test (finish book first)</button>
+            </div>
+            <div class="open-book" id="open-book">
+              <article class="book-page book-page-left"><span class="book-page-number" id="reader-left-number">1</span><div class="book-page-content" id="reader-left-content">Loading book…</div></article>
+              <article class="book-page book-page-right"><span class="book-page-number" id="reader-right-number">2</span><div class="book-page-content" id="reader-right-content"></div></article>
+            </div>
+            <div class="reader-navigation"><button class="btn btn-secondary" id="reader-prev-btn" type="button">← Previous</button><span id="reader-position-label">1–2</span><button class="btn btn-primary" id="reader-next-btn" type="button">Next pages →</button></div>
+            <div class="card reader-annotations"><div class="card-header"><div><h3 class="card-title">My Highlights, Notes &amp; Bookmarks</h3><p class="card-subtitle">Saved privately to your student account.</p></div></div><div id="reader-annotations-list" class="annotation-list"></div></div>
+            <div id="reader-quiz-panel" class="card hidden"><div class="card-header"><div><h3 class="card-title">Book Revision Test</h3><p class="card-subtitle">Questions are generated from the uploaded book text.</p></div></div><div id="reader-quiz-body"></div></div>
+          </section>
+        </section>
+
         <!-- STUDENT RESERVATIONS VIEW -->
         <section id="view-student-reservations" class="view-section">
           <div class="card">
@@ -1170,6 +1209,18 @@
               <button class="btn btn-secondary btn-sm" type="button" data-nav="change-password">Update Password →</button>
             </aside>
           </div>
+        </section>
+
+        <!-- ADMIN DIGITAL BOOK UPLOAD -->
+        <section id="view-admin-digital-books" class="view-section">
+          <div class="card"><div class="card-header"><div><h2 class="card-title">Digital Book Content</h2><p class="card-subtitle">Upload a legally obtained PDF, EPUB, TXT or Markdown edition for students to read when they have an active issue.</p></div></div>
+            <form id="digital-book-upload-form" class="form-grid" novalidate>
+              <div class="form-group span-2"><label class="form-label" for="digital-book-select">Catalogue book</label><select id="digital-book-select" class="form-control" required><option value="">Select a book…</option></select></div>
+              <div class="form-group span-2"><label class="form-label" for="digital-book-file">Digital edition (max 30 MB)</label><input id="digital-book-file" class="form-control" type="file" accept=".pdf,.epub,.txt,.md" required><small class="cell-sub">Only upload files you own or are authorized to distribute. Scanned image-only PDFs need OCR before upload.</small></div>
+              <div class="form-actions span-2"><button class="btn btn-primary" id="digital-book-upload-btn" type="submit">Upload &amp; Process Book</button></div>
+            </form>
+          </div>
+          <div class="card"><div class="card-header"><div><h2 class="card-title">Digital Editions</h2><p class="card-subtitle">Availability of uploaded reading copies.</p></div></div><div class="table-responsive"><table class="data-table"><thead><tr><th>Book</th><th>Author</th><th>Digital file</th><th>Format</th><th>Uploaded</th></tr></thead><tbody id="digital-book-list-body"></tbody></table></div></div>
         </section>
 
         <!-- ADMIN: RESERVATIONS VIEW -->
@@ -1522,5 +1573,6 @@
   <script src="/js/books.js"></script>
   <script src="/js/transactions.js"></script>
   <script src="/js/portals.js"></script>
+  <script src="/js/reader.js"></script>
 </body>
 </html>

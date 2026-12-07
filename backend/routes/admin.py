@@ -11,7 +11,7 @@ from backend.services.exceptions import ConflictError, NotFoundError, Validation
 from backend.services.fine_service import FineService
 from backend.services.reservation_service import ReservationService
 from backend.utils.migration import migrate_csv_to_sqlite
-from backend.utils.security import get_session_user, require_roles
+from backend.utils.security import get_client_ip, get_session_user, require_roles
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
 
@@ -21,7 +21,7 @@ def _db() -> Database:
 
 
 def _ip() -> str:
-    return request.headers.get("X-Forwarded-For", request.remote_addr or "127.0.0.1").split(",")[0].strip()
+    return get_client_ip()
 
 
 @admin_bp.get("/users")

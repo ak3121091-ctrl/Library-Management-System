@@ -3,13 +3,65 @@
 from __future__ import annotations
 
 import hmac
+import ipaddress
 import secrets
 from functools import wraps
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from flask import current_app, g, jsonify, request, session
 
 from backend.services.auth_service import AuthService
+
+TrustedProxyNet = ipaddress.IPv4Network | ipaddress.IPv6Network
+
+
+def parse_trusted_proxies(raw_value: str | Iterable[str] | None) -> List[TrustedProxyNet]:
+    """Parse comma-separated IP addresses or CIDR ranges into ip_network objects."""
+    if not raw_value:
+        return []
+    entries = raw_value.split(",") if isinstance(raw_value, str) else list(raw_value)
+    networks: List[TrustedProxyNet] = []
+    for entry in entries:
+        text = str(entry or "").strip()
+        if not text:
+            continue
+        try:
+            networks.append(ipaddress.ip_network(text, strict=False))
+        except ValueError:
+            continue
+    return networks
+
+
+def _is_trusted_proxy(ip_text: str, trusted_nets: List[TrustedProxyNet]) -> bool:
+    if not trusted_nets:
+        return False
+    try:
+        addr = ipaddress.ip_address(ip_text)
+    except ValueError:
+        return False
+    return any(addr in net for net in trusted_nets)
+
+
+def get_client_ip() -> str:
+    """Resolve real client IP, honoring X-Forwarded-For ONLY behind explicitly trusted proxies."""
+    remote = (request.remote_addr or "127.0.0.1").strip()
+    trusted_nets: List[TrustedProxyNet] = current_app.config.get("TRUSTED_PROXIES", [])
+    if not _is_trusted_proxy(remote, trusted_nets):
+        return remote
+
+    forwarded = request.headers.get("X-Forwarded-For", "").strip()
+    if not forwarded:
+        return remote
+
+    hops = [part.strip() for part in forwarded.split(",") if part.strip()]
+    for hop in reversed(hops):
+        try:
+            ipaddress.ip_address(hop)
+        except ValueError:
+            return remote
+        if not _is_trusted_proxy(hop, trusted_nets):
+            return hop
+    return remote
 
 
 def ensure_csrf_token() -> str:

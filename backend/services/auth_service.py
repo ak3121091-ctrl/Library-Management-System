@@ -16,6 +16,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from backend.database import Database, utc_now_iso
 from backend.services.activity_service import record_activity_conn
 from backend.services.exceptions import ConflictError, NotFoundError, ServiceError, ValidationError
+from backend.utils.mailer import deliver_password_reset_token
 
 logger = logging.getLogger(__name__)
 
@@ -141,6 +142,22 @@ class AuthService:
                 max_num = max(max_num, int(parts[1]))
         return f"{prefix}-{max_num + 1:04d}"
 
+    @staticmethod
+    def _next_student_id(conn: Any) -> str:
+        year = datetime.now(timezone.utc).year
+        prefix = f"STU-{year}-"
+        rows = conn.execute(
+            "SELECT student_id FROM users WHERE role = 'student' AND student_id LIKE ?",
+            (f"{prefix}%",),
+        ).fetchall()
+        max_num = 0
+        for row in rows:
+            value = str(row["student_id"] or "")
+            suffix = value[len(prefix):] if value.startswith(prefix) else ""
+            if suffix.isdigit():
+                max_num = max(max_num, int(suffix))
+        return f"{prefix}{max_num + 1:04d}"
+
     def get_user_by_id(self, user_id: int) -> Optional[Dict[str, Any]]:
         with self.db.connection() as conn:
             row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
@@ -160,7 +177,7 @@ class AuthService:
 
         full_name = str(payload.get("full_name", "")).strip()
         email = str(payload.get("email", "")).strip().lower()
-        student_id = str(payload.get("student_id", "")).strip().upper()
+        requested_student_id = str(payload.get("student_id", "")).strip().upper()
         password = str(payload.get("password", ""))
         confirm_password = str(payload.get("confirm_password", ""))
         terms_accepted = bool(payload.get("terms_accepted"))
@@ -174,7 +191,7 @@ class AuthService:
         if not email or not EMAIL_REGEX.match(email):
             errors["email"] = "Please enter a valid email address."
 
-        if not student_id or not STUDENT_ID_REGEX.match(student_id):
+        if requested_student_id and not STUDENT_ID_REGEX.match(requested_student_id):
             errors["student_id"] = "Student ID must be 3–40 characters (letters, numbers, - or _)."
 
         if not terms_accepted:
@@ -202,6 +219,9 @@ class AuthService:
                     errors={"email": "This email is already registered."},
                 )
 
+            # Public sign-up generates a permanent Student ID. A supplied ID is
+            # accepted only for backwards-compatible API clients; the UI no longer asks for it.
+            student_id = requested_student_id or self._next_student_id(conn)
             dup_sid = conn.execute(
                 "SELECT 1 FROM users WHERE LOWER(student_id) = LOWER(?)",
                 (student_id,),
@@ -386,7 +406,11 @@ class AuthService:
                 details="Password reset token generated",
                 ip_address=ip_address,
             )
-            logger.info("[LibraCore Dev Reset] Password reset token for %s: %s", row["email"], raw_token)
+            deliver_password_reset_token(
+                recipient_email=row["email"],
+                full_name=row["full_name"],
+                raw_token=raw_token,
+            )
             return raw_token
 
     def reset_password_with_token(
@@ -527,3 +551,60 @@ class AuthService:
                 ip_address=ip_address,
             )
             return sanitize_user(created_row), True
+
+    def admin_reset_password(
+        self,
+        *,
+        identifier: str,
+        new_password: str,
+        must_change_password: bool = True,
+        actor_label: str = "System CLI",
+        ip_address: str = "",
+    ) -> Dict[str, Any]:
+        """Reset an existing account's password securely by email, username, or user_code."""
+        ident = str(identifier or "").strip().lower()
+        if not ident:
+            raise ValidationError("Account email or username is required.")
+
+        validate_password_strength(new_password, field_name="password")
+        new_hash = generate_password_hash(new_password)
+        now = utc_now_iso()
+
+        with self.db.connection() as conn:
+            row = conn.execute(
+                """
+                SELECT * FROM users
+                WHERE LOWER(email) = LOWER(?)
+                   OR LOWER(username) = LOWER(?)
+                   OR LOWER(user_code) = LOWER(?)
+                """,
+                (ident, ident, ident),
+            ).fetchone()
+            if row is None:
+                raise NotFoundError(f"No user account found matching '{identifier}'.")
+
+            conn.execute(
+                """
+                UPDATE users
+                SET password_hash = ?, must_change_password = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (new_hash, 1 if must_change_password else 0, now, row["id"]),
+            )
+            conn.execute(
+                "UPDATE password_reset_tokens SET used = 1 WHERE user_id = ? AND used = 0",
+                (row["id"],),
+            )
+            updated = conn.execute("SELECT * FROM users WHERE id = ?", (row["id"],)).fetchone()
+            record_activity_conn(
+                conn,
+                actor_user_id=updated["id"],
+                actor_name=actor_label,
+                actor_role="system",
+                action="PASSWORD_RESET_CLI",
+                target_type="user",
+                target_id=updated["user_code"],
+                details=f"Temporary password rotated for {updated['email']} (must_change_password={bool(must_change_password)})",
+                ip_address=ip_address,
+            )
+        return sanitize_user(updated)

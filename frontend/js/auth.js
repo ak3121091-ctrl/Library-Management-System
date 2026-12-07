@@ -193,7 +193,6 @@
       const payload = {
         full_name: document.getElementById("signup-name").value.trim(),
         email: document.getElementById("signup-email").value.trim(),
-        student_id: document.getElementById("signup-student-id").value.trim(),
         password: document.getElementById("signup-password").value,
         confirm_password: document.getElementById("signup-confirm").value,
         terms_accepted: document.getElementById("signup-terms").checked,
@@ -202,7 +201,6 @@
       const clientErr = {};
       if (!payload.full_name || payload.full_name.length < 2) clientErr.full_name = "Enter your full name.";
       if (!payload.email || !payload.email.includes("@")) clientErr.email = "Enter a valid email address.";
-      if (!payload.student_id || payload.student_id.length < 3) clientErr.student_id = "Enter a valid Student ID.";
       if (evaluateStrength(payload.password) < 4) {
         clientErr.password = "Use 8+ chars with uppercase, lowercase, number, and symbol.";
       }
@@ -221,6 +219,9 @@
       setBusy(btn, true);
       try {
         const data = await apiPost("/api/auth/register", payload);
+        if (data.user && data.user.student_id) {
+          window.sessionStorage.setItem("libracore_new_student_id", data.user.student_id);
+        }
         window.location.assign(data.redirect_to || "/app#student-dashboard");
       } catch (err) {
         if (err.errors) applyErrors(signupForm, err.errors);
