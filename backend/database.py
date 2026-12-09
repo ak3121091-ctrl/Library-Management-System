@@ -153,7 +153,18 @@ CREATE TABLE IF NOT EXISTS reading_progress (
     started_at TEXT NOT NULL,
     last_read_at TEXT NOT NULL,
     completed_at TEXT NOT NULL DEFAULT '',
+    device_label TEXT NOT NULL DEFAULT '',
+    client_updated_at TEXT NOT NULL DEFAULT '',
     PRIMARY KEY(user_id, book_id)
+);
+
+CREATE TABLE IF NOT EXISTS reading_preferences (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    font_size INTEGER NOT NULL DEFAULT 17,
+    line_height REAL NOT NULL DEFAULT 1.8,
+    reader_theme TEXT NOT NULL DEFAULT 'paper',
+    spread_mode TEXT NOT NULL DEFAULT 'auto',
+    updated_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS reading_annotations (
@@ -211,6 +222,10 @@ CREATE INDEX IF NOT EXISTS idx_fines_status ON fines(status);
 CREATE INDEX IF NOT EXISTS idx_fines_user ON fines(user_id);
 CREATE INDEX IF NOT EXISTS idx_logs_created ON activity_logs(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_logs_actor ON activity_logs(actor_user_id);
+CREATE INDEX IF NOT EXISTS idx_reading_prog_user ON reading_progress(user_id, last_read_at DESC);
+CREATE INDEX IF NOT EXISTS idx_reading_ann_user_kind ON reading_annotations(user_id, kind, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_reading_sess_user_date ON reading_sessions(user_id, session_date DESC);
+CREATE INDEX IF NOT EXISTS idx_reading_quiz_att_user ON reading_quiz_attempts(user_id, completed_at DESC);
 """
 
 
@@ -253,6 +268,11 @@ class Database:
         digital_columns = {row[1] for row in conn.execute("PRAGMA table_info(digital_books)").fetchall()}
         if digital_columns and "page_count" not in digital_columns:
             conn.execute("ALTER TABLE digital_books ADD COLUMN page_count INTEGER NOT NULL DEFAULT 0")
+        prog_columns = {row[1] for row in conn.execute("PRAGMA table_info(reading_progress)").fetchall()}
+        if prog_columns and "device_label" not in prog_columns:
+            conn.execute("ALTER TABLE reading_progress ADD COLUMN device_label TEXT NOT NULL DEFAULT ''")
+        if prog_columns and "client_updated_at" not in prog_columns:
+            conn.execute("ALTER TABLE reading_progress ADD COLUMN client_updated_at TEXT NOT NULL DEFAULT ''")
         columns = {row[1] for row in conn.execute("PRAGMA table_info(transactions)").fetchall()}
         additions = {
             "issued_by_name": "TEXT NOT NULL DEFAULT ''",
@@ -281,6 +301,7 @@ class Database:
         conn.execute(
             "UPDATE transactions SET returned_to_code = COALESCE((SELECT user_code FROM users WHERE users.id = transactions.returned_to_user_id), '') WHERE returned_to_code = ''"
         )
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_tx_lost ON transactions(is_lost, status)")
 
     def init_db(self) -> None:
         with self._lock:

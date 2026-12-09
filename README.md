@@ -1,10 +1,16 @@
-# LibraCore 2.1.2 — Library Management System & Role-Based Portal
+# LibraCore 3.0 — Universal Multi-Device Library Management Platform
 
-A full-stack, responsive **Library Management System** featuring enterprise authentication, role-based access control (**Admin**, **Cashier**, **Student**), **SQLite** relational persistence, safe legacy **CSV migration**, and a **Vanilla HTML5, CSS3, and JavaScript** frontend backed by **Python Flask**.
+A full-stack, installable PWA **Library Management Platform** for **iPhone**, **Android**, **iPad/Tablets**, **Windows**, and **macOS**, featuring enterprise authentication, role-based access control (**Admin**, **Cashier**, **Student**), **SQLite** relational persistence, safe legacy **CSV migration**, a synchronized multi-device **Digital Book Reader**, and a **Vanilla HTML5, CSS3, and JavaScript** frontend backed by **Python Flask**.
 
 ---
 
-## 2.1.2 Reader usability fixes
+## What's New in LibraCore 3.0
+- **Universal Multi-Device Responsive UI:** Mobile-first bottom navigation bar, safe-area inset support (`env(safe-area-inset-*)`) for iPhone notch/home indicator, collapsible sidebar drawer, touch-friendly controls (`40–44px+`), and responsive tablet/desktop layouts (`375×812` through `1920×1080`).
+- **Progressive Web App (PWA):** Web App Manifest (`/manifest.json`), PNG & Apple Touch icons, versioned Service Worker (`/sw.js`) caching only static shell assets, update-available prompt, `/offline.html` fallback, and strict `Cache-Control: no-store` on all `/api/*` endpoints.
+- **Universal Digital Book Reader & Sync Hub:** Single-page mobile layout, adaptive tablet/desktop two-page spread, full-screen mode, touch swipe page turns, line spacing & font sizing, 4 reading themes (`Paper`, `Light`, `Sepia`, `Dark`), synced user preferences, conflict-safe multi-device progress sync (`device_label` + `client_updated_at`), note modal, annotation deletion, and dedicated Student views for **Reading History**, **Bookmarks**, **Highlights**, **Notes**, **Reading Streak**, and **Revision Tests**.
+- **Mobile Staff Workflows & Dashboards:** Camera barcode/ISBN scanning (`BarcodeDetector` + manual barcode/ISBN fallback), mobile transaction receipts, **Lost & Found Books**, **Overdue Records**, Admin **Digital Reading Activity** card, and role-scoped `/api/notifications`.
+
+## 2.1.2 Reader usability fixes (Preserved)
 - Fixed narrow-screen reader layout so extracted PDF lines wrap within the page instead of being horizontally clipped.
 - Made reader page columns explicitly shrinkable and constrained page content to the available width.
 - Fixed mobile page navigation so a final single page can be reached when the book has an even number of pages.
@@ -52,7 +58,8 @@ Includes 4 instant UI themes persisted locally: **White Mode (Vibrant Color)**, 
 ## Technology Stack
 
 - **Frontend**: Vanilla HTML5, CSS3, ES6 JavaScript (`Fetch API`, inline SVG charts, safe `el()` DOM rendering) — zero frontend frameworks.
-- **Backend**: Python 3.12+, Flask 3.x, Werkzeug security utilities, optional Flask-CORS.
+- **Backend**: Python 3.12+, Flask 3.x, Werkzeug security utilities, optional Flask-CORS, `pypdf`, and Waitress / Gunicorn WSGI (`wsgi.py`).
+- **PWA & Offline Shell**: Web App Manifest (`/manifest.json`), Service Worker (`/sw.js`), and offline fallback (`/offline.html`). Static shell caching only; live APIs and digital books are never cached offline.
 - **Database & Storage**: SQLite (`backend/data/libracore.db`) with foreign keys & indexed tables for users, books, transactions, digital books, reading progress, annotations, sessions, quizzes, reservations, fines, payments, activity logs, and password resets; legacy CSV backup & migration (`backend/utils/migration.py`). Uploaded digital files are stored under `backend/data/ebooks/`.
 
 ---
@@ -100,25 +107,89 @@ Includes 4 instant UI themes persisted locally: **White Mode (Vibrant Color)**, 
    .\.venv\Scripts\python.exe -m backend.cli sync-env-passwords
    ```
 
-   To create a clean distributable archive excluding `.git/`, `.venv/`, caches, `.env`, `.secret_key`, databases, and backups:
+   To create a clean distributable archive (`dist/LibraCore_3_0_Final.zip`) excluding `.git/`, `.venv/`, caches, `.env`, `.secret_key`, databases, and uploaded ebooks:
 
    ```powershell
-   .\.venv\Scripts\python.exe -m backend.cli package-zip
+   .\.venv\Scripts\python.exe -m backend.cli package-zip --output dist/LibraCore_3_0_Final.zip
    ```
 
-4. **Production Deployment Environment Variables** (in `.env` or host environment):
-   - `LIBRACORE_ENV=production` (automatically enables `SESSION_COOKIE_SECURE=True` and suppresses dev token logging)
-   - `LIBRACORE_TRUSTED_PROXIES=127.0.0.1` (only honor `X-Forwarded-For` behind listed proxy IPs/CIDRs)
-   - `LIBRACORE_CORS_ALLOWED_ORIGINS=` (blank = same-origin only; explicit origin allowlist when needed)
-   - `LIBRACORE_SMTP_HOST`, `LIBRACORE_SMTP_PORT`, `LIBRACORE_SMTP_USERNAME`, `LIBRACORE_SMTP_PASSWORD`, `LIBRACORE_SMTP_FROM` (for real password-reset email delivery)
+4. **Start the Server (Development or Waitress WSGI)**:
 
-5. **Start the Flask Server**:
+   Development server (`http://127.0.0.1:5000`):
 
    ```powershell
    .\.venv\Scripts\python.exe backend/app.py
    ```
 
+   Production-style Waitress WSGI server on Windows (`http://127.0.0.1:5000` or `0.0.0.0:5000`):
+
+   ```powershell
+   .\.venv\Scripts\python.exe wsgi.py
+   ```
+
    Open `http://127.0.0.1:5000` (unauthenticated visitors redirect to `/login`).
+
+---
+
+## Multi-Device Access & PWA Installation
+
+### Local Network Mobile Testing (Same Wi-Fi)
+1. Bind the WSGI server to all interfaces and allow TCP port `5000` in Windows Defender Firewall:
+   ```powershell
+   $env:LIBRACORE_HOST = "0.0.0.0"
+   $env:LIBRACORE_PORT = "5000"
+   .\.venv\Scripts\python.exe wsgi.py
+   ```
+2. Find your PC's Wi-Fi IPv4 address using `ipconfig`.
+3. On a phone or tablet connected to the **same Wi-Fi**, open `http://<YOUR-PC-IP>:5000`.
+   *(Note: `localhost` / `127.0.0.1` on a PC cannot be reached from an iPhone outside the PC. Devices outside your local Wi-Fi require public HTTPS hosting.)*
+
+### Install on iPhone / iPad (Safari)
+> iOS Safari requires **HTTPS** for full PWA standalone installation and camera barcode scanning.
+1. Open your HTTPS LibraCore URL in **Safari**.
+2. Tap the **Share** button in Safari's toolbar.
+3. Scroll down and tap **Add to Home Screen**, then tap **Add**.
+
+### Install on Android (Chrome)
+1. Open your HTTPS LibraCore URL (or `http://localhost:5000` via USB port-forwarding) in **Chrome**.
+2. Tap **Install App** in the LibraCore topbar (or **Settings → Install LibraCore App**, or Chrome **⋮ → Install app**).
+
+### Install on PC (Windows / macOS)
+1. Open LibraCore in **Chrome** or **Microsoft Edge**.
+2. Click **Install App** in LibraCore or the install icon in the browser address bar.
+
+---
+
+## Production HTTPS Deployment
+
+1. **Environment Variables** (in `.env` or host environment; never commit `.env`):
+   - `LIBRACORE_ENV=production` (enables `SESSION_COOKIE_SECURE=True` and suppresses dev reset-token logs)
+   - `LIBRACORE_SECRET_KEY=<long-random-secret>`
+   - `LIBRACORE_TRUSTED_PROXIES=127.0.0.1` (only honor `X-Forwarded-For` behind your reverse proxy IP/CIDR)
+   - `LIBRACORE_CORS_ALLOWED_ORIGINS=` (blank = same-origin only)
+   - `LIBRACORE_SMTP_HOST`, `LIBRACORE_SMTP_PORT`, `LIBRACORE_SMTP_USERNAME`, `LIBRACORE_SMTP_PASSWORD`, `LIBRACORE_SMTP_FROM`
+2. **WSGI Server behind HTTPS Reverse Proxy (Nginx / Caddy):**
+   - **Windows:** `.\.venv\Scripts\python.exe wsgi.py` (Waitress)
+   - **Linux/macOS:** `gunicorn -w 2 --threads 4 -b 127.0.0.1:8000 wsgi:app`
+   - Terminate TLS (`https://`) at Caddy or Nginx and forward `X-Forwarded-For` / `X-Forwarded-Proto` to the WSGI upstream.
+3. **Persistent Storage:** Mount persistent storage for `backend/data/libracore.db`, `backend/data/.secret_key`, `backend/data/ebooks/`, and `backend/data/backups/`.
+
+---
+
+## Database Backup & Restore
+
+### Create a Safe Backup
+- **Option A (Online SQLite hot backup via Python):**
+  ```powershell
+  .\.venv\Scripts\python.exe -c "import sqlite3, datetime; s=sqlite3.connect('backend/data/libracore.db'); d=sqlite3.connect(f'backend/data/backups/libracore.db.{datetime.datetime.now():%Y%m%d_%H%M%S}.bak'); s.backup(d); d.close(); s.close()"
+  ```
+- **Option B (Offline copy):** Stop the server (`Ctrl+C`), then copy `backend/data/libracore.db`, `backend/data/.secret_key`, and `backend/data/ebooks/` to your backup drive.
+
+### Restore from Backup
+1. Stop the running LibraCore server (`Ctrl+C`).
+2. Move aside any `-wal` / `-shm` files (`libracore.db-wal`, `libracore.db-shm`) if present.
+3. Copy your verified `.bak` file over `backend/data/libracore.db`.
+4. Run `.\.venv\Scripts\python.exe -m backend.cli init-db` (applies any missing additive schema columns safely without overwriting rows) and restart the server.
 
 ---
 

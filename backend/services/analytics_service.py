@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import csv
 import io
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Dict, List, Tuple
 
 from backend.database import Database
 from backend.services.exceptions import ValidationError
 from backend.services.fine_service import FineService
+from backend.services.reading_service import ReadingService
 from backend.services.reservation_service import ReservationService
 from backend.services.transaction_service import TransactionService
 
@@ -79,6 +80,7 @@ class AnalyticsService:
         fine_service = FineService(self.db)
 
         all_tx = tx_service.list_transactions()
+        today_str = date.today().isoformat()
         with self.db.connection() as conn:
             book_stats = conn.execute(
                 """
@@ -99,8 +101,21 @@ class AnalyticsService:
             active_reservations = conn.execute(
                 "SELECT COUNT(*) FROM reservations WHERE status = 'active'"
             ).fetchone()[0]
+            digital_books_count = conn.execute("SELECT COUNT(*) FROM digital_books").fetchone()[0]
+            active_readers_count = conn.execute(
+                "SELECT COUNT(DISTINCT user_id) FROM reading_progress"
+            ).fetchone()[0]
+            sessions_today_count = conn.execute(
+                "SELECT COUNT(*) FROM reading_sessions WHERE session_date = ?",
+                (today_str,),
+            ).fetchone()[0]
+            completed_reads_count = conn.execute(
+                "SELECT COUNT(*) FROM reading_progress WHERE progress_pct >= 100"
+            ).fetchone()[0]
+            quiz_attempts_count = conn.execute("SELECT COUNT(*) FROM reading_quiz_attempts").fetchone()[0]
 
-        issued_books = sum(1 for tx in all_tx if tx["status"] == "issued")
+        issued_books = sum(1 for tx in all_tx if tx["status"] == "issued" and not tx.get("is_lost"))
+        lost_books = sum(1 for tx in all_tx if tx.get("is_lost"))
         overdue_books = sum(1 for tx in all_tx if tx["is_overdue"])
         most_issued = self.get_most_issued_books(limit=5)["top_books"]
         fine_summary = fine_service.list_fines()["summary"]
@@ -110,12 +125,20 @@ class AnalyticsService:
             "total_copies": int(book_stats["total_copies"] or 0),
             "available_copies": int(book_stats["available_copies"] or 0),
             "issued_books": issued_books,
+            "lost_books": lost_books,
             "overdue_books": overdue_books,
             "out_of_stock_books": int(book_stats["out_of_stock_books"] or 0),
             "total_students": int(total_students),
             "total_cashiers": int(total_cashiers),
             "total_reservations": int(total_reservations),
             "active_reservations": int(active_reservations),
+            "reading_activity": {
+                "digital_books_count": int(digital_books_count),
+                "active_readers_count": int(active_readers_count),
+                "sessions_today_count": int(sessions_today_count),
+                "completed_reads_count": int(completed_reads_count),
+                "quiz_attempts_count": int(quiz_attempts_count),
+            },
             "fine_summary": fine_summary,
             "recent_transactions": all_tx[:8],
             "most_issued_books": most_issued,
@@ -140,7 +163,8 @@ class AnalyticsService:
                 (cashier_user["id"],),
             ).fetchone()[0]
 
-        issued_books = sum(1 for tx in all_tx if tx["status"] == "issued")
+        issued_books = sum(1 for tx in all_tx if tx["status"] == "issued" and not tx.get("is_lost"))
+        lost_books = sum(1 for tx in all_tx if tx.get("is_lost"))
         overdue_books = sum(1 for tx in all_tx if tx["is_overdue"])
 
         return {
@@ -148,6 +172,7 @@ class AnalyticsService:
             "total_copies": int(book_stats["total_copies"] or 0),
             "available_copies": int(book_stats["available_copies"] or 0),
             "issued_books": issued_books,
+            "lost_books": lost_books,
             "overdue_books": overdue_books,
             "daily_transactions_count": len(daily_tx),
             "my_actions_count": int(my_actions_count),
@@ -159,6 +184,7 @@ class AnalyticsService:
         tx_service = TransactionService(self.db)
         res_service = ReservationService(self.db)
         fine_service = FineService(self.db)
+        reading_service = ReadingService(self.db)
 
         my_loans = tx_service.list_transactions(
             user_id=student_user["id"],
@@ -172,6 +198,8 @@ class AnalyticsService:
             user_id=student_user["id"],
             student_id=student_user.get("student_id"),
         )
+        reading_data = reading_service.list_student_books(student_user)
+        digital_ready = [b for b in reading_data["books"] if b.get("has_digital")]
 
         with self.db.connection() as conn:
             total_books = conn.execute("SELECT COUNT(*) FROM books").fetchone()[0]
@@ -192,7 +220,99 @@ class AnalyticsService:
             "my_overdue_loans": overdue_loans,
             "my_reservations": my_reservations[:5],
             "my_fines_summary": fines_data["summary"],
+            "reading_streak": reading_data["reading_streak"],
+            "reading_days": reading_data["reading_days"],
+            "digital_ready_count": len(digital_ready),
         }
+
+    def get_notifications(self, user: Dict[str, Any]) -> List[Dict[str, Any]]:
+        role = str(user.get("role", "")).lower()
+        notifications: List[Dict[str, Any]] = []
+        tx_service = TransactionService(self.db)
+
+        if role in ("admin", "cashier"):
+            overdue = tx_service.list_transactions(status_filter="overdue")
+            lost = tx_service.list_transactions(status_filter="lost")
+            if overdue:
+                notifications.append({
+                    "id": "staff-overdue",
+                    "severity": "danger",
+                    "title": f"{len(overdue)} overdue loan{'s' if len(overdue) != 1 else ''}",
+                    "message": "Follow up on past-due returns.",
+                    "view": "transactions" if role == "admin" else "cashier-overdue",
+                })
+            if lost:
+                notifications.append({
+                    "id": "staff-lost",
+                    "severity": "warning",
+                    "title": f"{len(lost)} lost book case{'s' if len(lost) != 1 else ''} open",
+                    "message": "Review lost books or mark recovered copies as found.",
+                    "view": "lost-books",
+                })
+            with self.db.connection() as conn:
+                active_res = conn.execute("SELECT COUNT(*) FROM reservations WHERE status='active'").fetchone()[0]
+                out_stock = conn.execute("SELECT COUNT(*) FROM books WHERE available_copies = 0").fetchone()[0]
+            if active_res and role == "admin":
+                notifications.append({
+                    "id": "admin-res",
+                    "severity": "info",
+                    "title": f"{active_res} active reservation{'s' if active_res != 1 else ''}",
+                    "message": "Student holds awaiting issue or moderation.",
+                    "view": "admin-reservations",
+                })
+            if out_stock:
+                notifications.append({
+                    "id": "staff-out-stock",
+                    "severity": "info",
+                    "title": f"{out_stock} title{'s' if out_stock != 1 else ''} out of stock",
+                    "message": "All physical copies are currently checked out.",
+                    "view": "inventory",
+                })
+            return notifications
+
+        if role == "student":
+            loans = tx_service.list_transactions(user_id=user["id"], student_id=user.get("student_id"))
+            active = [t for t in loans if t["status"] == "issued" and not t.get("is_lost")]
+            overdue = [t for t in active if t["is_overdue"]]
+            soon_cutoff = (date.today() + timedelta(days=3)).isoformat()
+            due_soon = [t for t in active if not t["is_overdue"] and t["due_date"] <= soon_cutoff]
+            if overdue:
+                notifications.append({
+                    "id": "stu-overdue",
+                    "severity": "danger",
+                    "title": f"{len(overdue)} overdue book{'s' if len(overdue) != 1 else ''}",
+                    "message": "Return overdue copies promptly to minimize fines.",
+                    "view": "student-loans",
+                })
+            if due_soon:
+                notifications.append({
+                    "id": "stu-due-soon",
+                    "severity": "warning",
+                    "title": f"{len(due_soon)} book{'s' if len(due_soon) != 1 else ''} due within 3 days",
+                    "message": f"Next due on {min(t['due_date'] for t in due_soon)}.",
+                    "view": "student-loans",
+                })
+            fines = FineService(self.db).list_fines(user_id=user["id"], student_id=user.get("student_id"))
+            outstanding = float(fines["summary"]["total_outstanding"] or 0)
+            if outstanding > 0:
+                notifications.append({
+                    "id": "stu-fines",
+                    "severity": "warning",
+                    "title": f"${outstanding:.2f} unpaid fine balance",
+                    "message": "Visit the library desk to settle outstanding fines.",
+                    "view": "student-fines",
+                })
+            reading_books = ReadingService(self.db).list_student_books(user)["books"]
+            digital_ready = [b for b in reading_books if b.get("has_digital")]
+            if digital_ready:
+                notifications.append({
+                    "id": "stu-digital",
+                    "severity": "success",
+                    "title": f"{len(digital_ready)} digital edition{'s' if len(digital_ready) != 1 else ''} ready to read",
+                    "message": "Open My Reading to continue on any device.",
+                    "view": "student-reading",
+                })
+        return notifications
 
     def get_inventory(self, low_stock_threshold: int = 2) -> Dict[str, Any]:
         with self.db.connection() as conn:

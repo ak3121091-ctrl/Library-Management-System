@@ -340,6 +340,13 @@
 
     document.getElementById("books-modal-add-btn").addEventListener("click", openAddModal);
     document.getElementById("books-empty-add-btn").addEventListener("click", openAddModal);
+    document.getElementById("books-scan-btn")?.addEventListener("click", () => {
+      window.LMS.openScanner((code) => {
+        searchInput.value = code;
+        document.getElementById("books-search-field").value = "all";
+        load();
+      });
+    });
 
     // Dedicated Add Book page form
     const addForm = document.getElementById("add-book-form");

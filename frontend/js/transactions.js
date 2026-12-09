@@ -210,15 +210,108 @@
     }
   }
 
-  async function markTransactionLost(tx) {
-    const ok = window.confirm(`Mark ${tx.book_title} (${tx.book_id}) as LOST? This will keep the issue linked to ${tx.borrower_name} (${tx.borrower_id}) and reduce the catalogue copy count by one.`);
-    if (!ok) return;
+  function markTransactionLost(tx) {
+    window.LMS.confirmDialog({
+      title: `Mark ${tx.book_id} as Lost?`,
+      message: `Mark "${tx.book_title}" (${tx.book_id}) as LOST? This keeps the issue linked to ${tx.borrower_name} (${tx.borrower_id}) and reduces catalogue stock by one.`,
+      confirmLabel: "Mark Lost",
+      onConfirm: async () => {
+        try {
+          const res = await apiRequest(`/api/transactions/${encodeURIComponent(tx.issue_id)}/lost`, {
+            method: "POST",
+            body: JSON.stringify({}),
+          });
+          showToast(`Marked as lost. Borrower: ${tx.borrower_name} (${tx.borrower_id}).`, "warning");
+          if (window.LMS.activeView === "lost-books") await loadLostView();
+          else if (window.LMS.activeView === "return-book") await loadReturnView();
+          else await loadHistoryView();
+          await checkHealth();
+          const lostTx = res.transaction || tx;
+          window.LMS.showReceipt({
+            title: "Lost Book Report",
+            rows: [
+              ["Issue ID", lostTx.issue_id],
+              ["Book", `${lostTx.book_title} (${lostTx.book_id})`],
+              ["Borrower", `${lostTx.borrower_name} (${lostTx.borrower_id})`],
+              ["Recorded By", `${lostTx.lost_by_name || "Staff"} (${lostTx.lost_by_code || "—"})`],
+              ["Status", "LOST"],
+            ],
+          });
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      },
+    });
+  }
+
+  async function loadOverdueView() {
+    const query = (document.getElementById("overdue-search-input")?.value || "").trim();
+    const tbody = document.getElementById("overdue-table-body");
+    const emptyEl = document.getElementById("overdue-empty-state");
+    const countEl = document.getElementById("overdue-count-label");
+    if (!tbody) return;
     try {
-      await apiRequest(`/api/transactions/${encodeURIComponent(tx.issue_id)}/lost`, { method: "POST", body: JSON.stringify({}) });
-      showToast(`Marked as lost. Borrower: ${tx.borrower_name} (${tx.borrower_id}).`, "warning");
-      await loadHistoryView();
-      await checkHealth();
-    } catch (err) { showToast(err.message, "error"); }
+      const params = new URLSearchParams({ status: "overdue" });
+      if (query) params.set("q", query);
+      const data = await apiRequest(`/api/transactions?${params.toString()}`);
+      const list = data.transactions || [];
+      clearNode(tbody);
+      if (countEl) countEl.textContent = `${list.length} overdue loan${list.length === 1 ? "" : "s"}`;
+      if (emptyEl) emptyEl.classList.toggle("hidden", list.length > 0);
+      list.forEach((tx) => {
+        tbody.appendChild(
+          el("tr", null, [
+            el("td", { className: "mono" }, tx.issue_id),
+            el("td", null, [el("div", { className: "cell-main" }, tx.book_title), el("div", { className: "cell-sub mono" }, tx.book_id)]),
+            el("td", null, [el("div", { className: "cell-main" }, tx.borrower_name), el("div", { className: "cell-sub mono" }, tx.borrower_id)]),
+            el("td", { className: "mono" }, tx.due_date),
+            el("td", null, createStatusBadge("overdue", tx.overdue_days)),
+            el("td", null, [el("div", { className: "cell-main" }, tx.issued_by_name || "—"), el("div", { className: "cell-sub mono" }, tx.issued_by_code || "")]),
+            el("td", { className: "text-right" }, el("div", { className: "row-actions" }, [
+              el("button", { type: "button", className: "btn btn-xs btn-primary", onClick: () => openReturnModal(tx) }, "Return"),
+              el("button", { type: "button", className: "btn btn-xs btn-danger", onClick: () => markTransactionLost(tx) }, "Mark Lost"),
+            ])),
+          ])
+        );
+      });
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  async function loadLostView() {
+    const query = (document.getElementById("lost-search-input")?.value || "").trim();
+    const tbody = document.getElementById("lost-table-body");
+    const emptyEl = document.getElementById("lost-empty-state");
+    const countEl = document.getElementById("lost-count-label");
+    if (!tbody) return;
+    try {
+      const params = new URLSearchParams({ status: "lost" });
+      if (query) params.set("q", query);
+      const data = await apiRequest(`/api/transactions?${params.toString()}`);
+      const list = data.transactions || [];
+      clearNode(tbody);
+      if (countEl) countEl.textContent = `${list.length} lost case${list.length === 1 ? "" : "s"}`;
+      if (emptyEl) emptyEl.classList.toggle("hidden", list.length > 0);
+      list.forEach((tx) => {
+        tbody.appendChild(
+          el("tr", null, [
+            el("td", { className: "mono" }, tx.issue_id),
+            el("td", null, [el("div", { className: "cell-main" }, tx.book_title), el("div", { className: "cell-sub mono" }, tx.book_id)]),
+            el("td", null, [el("div", { className: "cell-main" }, tx.borrower_name), el("div", { className: "cell-sub mono" }, tx.borrower_id)]),
+            el("td", { className: "mono" }, tx.due_date),
+            el("td", null, [el("div", { className: "cell-main" }, tx.lost_by_name || "—"), el("div", { className: "cell-sub mono" }, tx.lost_by_code || "")]),
+            el("td", { className: "text-right" }, el("button", {
+              type: "button",
+              className: "btn btn-xs btn-primary",
+              onClick: () => openReturnModal(tx),
+            }, "Return / Found")),
+          ])
+        );
+      });
+    } catch (err) {
+      showToast(err.message, "error");
+    }
   }
 
   async function loadHistoryView() {
@@ -355,8 +448,9 @@
           method: "POST",
           body: JSON.stringify(payload),
         });
+        const tx = res.transaction;
         showToast(
-          `Issued "${res.transaction.book_title}" (${res.transaction.issue_id}). Due ${res.transaction.due_date}.`,
+          `Issued "${tx.book_title}" (${tx.issue_id}). Due ${tx.due_date}.`,
           "success"
         );
         issueForm.reset();
@@ -364,6 +458,17 @@
         await loadIssueView();
         if (window.LMS.activeView === "admin-dashboard" && window.DashboardModule) await window.DashboardModule.load();
         if (window.LMS.activeView === "cashier-dashboard" && window.PortalsModule) await window.PortalsModule.onNavigate("cashier-dashboard");
+        window.LMS.showReceipt({
+          title: "Book Issue Receipt",
+          rows: [
+            ["Issue ID", tx.issue_id],
+            ["Book", `${tx.book_title} (${tx.book_id})`],
+            ["Borrower", `${tx.borrower_name} (${tx.borrower_id})`],
+            ["Issue Date", tx.issue_date],
+            ["Due Date", tx.due_date],
+            ["Issued By", `${tx.issued_by_name || "Staff"} (${tx.issued_by_code || "—"})`],
+          ],
+        });
       } catch (err) {
         if (err.errors) applyFormErrors(issueForm, err.errors);
         showToast(err.message, "error");
@@ -380,6 +485,54 @@
       returnTimer = setTimeout(loadReturnView, 220);
     });
     document.getElementById("return-refresh-btn").addEventListener("click", loadReturnView);
+    document.getElementById("return-scan-btn")?.addEventListener("click", () => {
+      window.LMS.openScanner((code) => {
+        returnSearch.value = code;
+        loadReturnView();
+      });
+    });
+
+    document.getElementById("issue-scan-book-btn")?.addEventListener("click", () => {
+      window.LMS.openScanner((code) => {
+        const clean = code.replace(/[\s-]+/g, "").toLowerCase();
+        const match = issueCatalog.find(
+          (b) =>
+            b.book_id.toLowerCase() === code.toLowerCase() ||
+            String(b.isbn || "").replace(/[\s-]+/g, "").toLowerCase() === clean
+        );
+        if (!match) {
+          showToast(`No catalog book matched "${code}".`, "warning");
+          return;
+        }
+        if (match.available_copies <= 0) {
+          showToast(`"${match.title}" has 0 available copies.`, "warning");
+          return;
+        }
+        issueSelect.value = match.book_id;
+        renderSelectedBookPreview(match);
+        showToast(`Selected "${match.title}" (${match.book_id}).`, "success");
+      });
+    });
+
+    const overdueSearch = document.getElementById("overdue-search-input");
+    if (overdueSearch) {
+      let odTimer = null;
+      overdueSearch.addEventListener("input", () => {
+        clearTimeout(odTimer);
+        odTimer = setTimeout(loadOverdueView, 220);
+      });
+    }
+    document.getElementById("overdue-refresh-btn")?.addEventListener("click", loadOverdueView);
+
+    const lostSearch = document.getElementById("lost-search-input");
+    if (lostSearch) {
+      let lostTimer = null;
+      lostSearch.addEventListener("input", () => {
+        clearTimeout(lostTimer);
+        lostTimer = setTimeout(loadLostView, 220);
+      });
+    }
+    document.getElementById("lost-refresh-btn")?.addEventListener("click", loadLostView);
 
     // Return confirmation modal
     document.getElementById("return-modal-date").addEventListener("change", updateReturnModalOverdueBanner);
@@ -406,9 +559,24 @@
 
         await checkHealth();
         if (window.LMS.activeView === "return-book") await loadReturnView();
+        if (window.LMS.activeView === "cashier-overdue") await loadOverdueView();
+        if (window.LMS.activeView === "lost-books") await loadLostView();
         if (window.LMS.activeView === "transactions") await loadHistoryView();
         if (window.LMS.activeView === "admin-dashboard" && window.DashboardModule) await window.DashboardModule.load();
         if (window.LMS.activeView === "cashier-dashboard" && window.PortalsModule) await window.PortalsModule.onNavigate("cashier-dashboard");
+        const rtx = res.transaction;
+        window.LMS.showReceipt({
+          title: "Book Return Receipt",
+          rows: [
+            ["Issue ID", rtx.issue_id],
+            ["Book", `${rtx.book_title} (${rtx.book_id})`],
+            ["Borrower", `${rtx.borrower_name} (${rtx.borrower_id})`],
+            ["Return Date", rtx.return_date],
+            ["Overdue Days", `${rtx.overdue_days || 0}d`],
+            ["Fine Assessed", rtx.fine ? `$${Number(rtx.fine.amount || 0).toFixed(2)}` : "$0.00"],
+            ["Returned By", `${rtx.returned_to_name || "Staff"} (${rtx.returned_to_code || "—"})`],
+          ],
+        });
       } catch (err) {
         showToast(err.message, "error");
       } finally {
@@ -431,6 +599,8 @@
   window.TransactionsModule = {
     loadIssueView,
     loadReturnView,
+    loadOverdueView,
+    loadLostView,
     loadHistoryView,
     openReturnModal,
   };

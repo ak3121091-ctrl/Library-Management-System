@@ -39,6 +39,14 @@
       title: "Return Book",
       subtitle: "Process returns, calculate overdue fines, and restore stock",
     },
+    "cashier-overdue": {
+      title: "Overdue Records",
+      subtitle: "Active loans past their due date requiring follow-up",
+    },
+    "lost-books": {
+      title: "Lost & Found Books",
+      subtitle: "Track lost books and restore stock when copies are recovered",
+    },
     inventory: {
       title: "Inventory",
       subtitle: "Live stock synchronization across total, issued, and available copies",
@@ -74,6 +82,30 @@
     "student-reading": {
       title: "My Reading",
       subtitle: "Read issued digital books, save your place, and track your learning streak",
+    },
+    "student-reading-history": {
+      title: "Reading History",
+      subtitle: "Synchronized reading progress across all your devices",
+    },
+    "student-bookmarks": {
+      title: "Bookmarks",
+      subtitle: "Saved pages across your digital library",
+    },
+    "student-highlights": {
+      title: "Highlights",
+      subtitle: "Passages highlighted while reading",
+    },
+    "student-notes": {
+      title: "Notes",
+      subtitle: "Personal reading notes linked to book pages",
+    },
+    "student-streak": {
+      title: "Reading Streak",
+      subtitle: "Daily reading consistency and completed sessions",
+    },
+    "student-revision-tests": {
+      title: "Revision Tests",
+      subtitle: "Completion quizzes generated from your finished books",
     },
     "admin-digital-books": {
       title: "Digital Book Content",
@@ -215,12 +247,8 @@
   function getApiBase() {
     const configured = (LMS.settings.apiBaseUrl || "").trim().replace(/\/+$/, "");
     if (configured) return configured;
-    const { protocol, hostname, port } = window.location;
-    if (protocol.startsWith("http") && (port === "5000" || port === "")) {
+    if (window.location.protocol.startsWith("http")) {
       return "";
-    }
-    if (protocol.startsWith("http") && hostname) {
-      return `${protocol}//${hostname}:5000`;
     }
     return "http://127.0.0.1:5000";
   }
@@ -288,6 +316,10 @@
     const base = getApiBase();
     const url = `${base}${path}`;
     const method = (options.method || "GET").toUpperCase();
+    if (navigator.onLine === false && method !== "GET" && method !== "HEAD") {
+      setConnectionStatus(false, "Your device is offline. Reconnect before submitting changes.");
+      throw new ApiError("You are offline. Changes cannot be saved until you reconnect.", 0);
+    }
     const headers = { ...(options.headers || {}) };
 
     if (options.body && !(options.body instanceof FormData)) {
@@ -426,6 +458,9 @@
   }
 
   function createStatusBadge(status, overdueDays) {
+    if (status === "lost") {
+      return el("span", { className: "badge badge-rose" }, "Lost");
+    }
     if (status === "overdue") {
       return el("span", { className: "badge badge-rose" }, `Overdue (${overdueDays}d)`);
     }
@@ -451,12 +486,60 @@
     return "admin-dashboard";
   }
 
+  function renderBottomNav(role) {
+    const nav = document.getElementById("mobile-bottom-nav");
+    if (!nav) return;
+    clearNode(nav);
+
+    const itemsByRole = {
+      admin: [
+        { view: "admin-dashboard", label: "Home", icon: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>' },
+        { view: "books", label: "Books", icon: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>' },
+        { view: "issue-book", label: "Issue", icon: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>' },
+        { view: "transactions", label: "History", icon: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>' },
+      ],
+      cashier: [
+        { view: "cashier-dashboard", label: "Desk", icon: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>' },
+        { view: "issue-book", label: "Issue", icon: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>' },
+        { view: "return-book", label: "Return", icon: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>' },
+        { view: "cashier-students", label: "Students", icon: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>' },
+      ],
+      student: [
+        { view: "student-dashboard", label: "Home", icon: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>' },
+        { view: "student-reading", label: "Reading", icon: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5v16.5M8 7h8"/>' },
+        { view: "student-loans", label: "My Books", icon: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>' },
+        { view: "student-catalog", label: "Catalog", icon: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>' },
+      ],
+    };
+
+    const list = itemsByRole[role] || itemsByRole.student;
+    list.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "bottom-nav-btn";
+      btn.dataset.bottomView = item.view;
+      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${item.icon}</svg><span>${item.label}</span>`;
+      btn.addEventListener("click", () => navigateTo(item.view));
+      nav.appendChild(btn);
+    });
+
+    const moreBtn = document.createElement("button");
+    moreBtn.type = "button";
+    moreBtn.className = "bottom-nav-btn";
+    moreBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg><span>Menu</span>';
+    moreBtn.addEventListener("click", () => {
+      document.getElementById("sidebar").classList.add("mobile-open");
+      document.getElementById("sidebar-backdrop").classList.add("active");
+    });
+    nav.appendChild(moreBtn);
+  }
+
   function applyRoleUI(user) {
     const role = user.role;
     document.getElementById("sidebar-user-name").textContent = user.full_name;
     document.getElementById("sidebar-user-role").textContent =
       role === "student" && user.student_id ? `STUDENT · ${user.student_id}` : `${role.toUpperCase()} · ${user.user_code}`;
-    document.getElementById("sidebar-portal-label").textContent = `${role.charAt(0).toUpperCase() + role.slice(1)} Portal`;
+    document.getElementById("sidebar-portal-label").textContent = `3.0 · ${role.charAt(0).toUpperCase() + role.slice(1)} Portal`;
     document.getElementById("brand-home-link").setAttribute("href", `#${defaultHomeForRole(role)}`);
     document.getElementById("brand-home-link").dataset.nav = defaultHomeForRole(role);
 
@@ -472,6 +555,7 @@
 
     const forceBanner = document.getElementById("force-pw-banner");
     if (forceBanner) forceBanner.classList.toggle("hidden", !user.must_change_password);
+    renderBottomNav(role);
   }
 
   async function checkHealth() {
@@ -522,6 +606,9 @@
     document.querySelectorAll(".nav-item").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.view === viewName);
     });
+    document.querySelectorAll(".bottom-nav-btn[data-bottom-view]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.bottomView === viewName);
+    });
 
     const meta = VIEW_META[viewName];
     document.getElementById("page-title").textContent = meta.title;
@@ -538,6 +625,8 @@
     if (viewName === "books" && window.BooksModule) window.BooksModule.load();
     if (viewName === "issue-book" && window.TransactionsModule) window.TransactionsModule.loadIssueView();
     if (viewName === "return-book" && window.TransactionsModule) window.TransactionsModule.loadReturnView();
+    if (viewName === "cashier-overdue" && window.TransactionsModule) window.TransactionsModule.loadOverdueView();
+    if (viewName === "lost-books" && window.TransactionsModule) window.TransactionsModule.loadLostView();
     if (viewName === "inventory" && window.DashboardModule) window.DashboardModule.loadInventory();
     if (viewName === "most-issued" && window.DashboardModule) window.DashboardModule.loadMostIssued();
     if (viewName === "transactions" && window.TransactionsModule) window.TransactionsModule.loadHistoryView();
@@ -642,11 +731,36 @@
       clearTimeout(globalTimer);
       globalTimer = setTimeout(handleGlobalSearch, 280);
     });
-    globalSearch.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
+    const mobileSearchToggle = document.getElementById("mobile-search-toggle-btn");
+    const mobileSearchBar = document.getElementById("mobile-search-bar");
+    const mobileSearchInput = document.getElementById("mobile-global-search-input");
+    if (mobileSearchToggle && mobileSearchBar) {
+      mobileSearchToggle.addEventListener("click", () => {
+        const opening = mobileSearchBar.classList.toggle("hidden");
+        if (!opening && mobileSearchInput) mobileSearchInput.focus();
+      });
+    }
+    if (mobileSearchInput) {
+      let mTimer = null;
+      mobileSearchInput.addEventListener("input", () => {
+        globalSearch.value = mobileSearchInput.value;
+        clearTimeout(mTimer);
+        mTimer = setTimeout(handleGlobalSearch, 280);
+      });
+      mobileSearchInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          globalSearch.value = mobileSearchInput.value;
+          handleGlobalSearch();
+        }
+      });
+    }
+    document.getElementById("mobile-scan-quick-btn")?.addEventListener("click", () => {
+      openScanner((code) => {
+        globalSearch.value = code;
+        if (mobileSearchInput) mobileSearchInput.value = code;
         handleGlobalSearch();
-      }
+      });
     });
 
     document.getElementById("retry-connection-btn").addEventListener("click", async () => {
@@ -660,18 +774,49 @@
     });
 
     document.querySelectorAll("[data-close-modal]").forEach((btn) => {
-      btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
+      btn.addEventListener("click", () => {
+        if (btn.dataset.closeModal === "barcode-scanner-modal") stopScannerStream();
+        closeModal(btn.dataset.closeModal);
+      });
     });
     document.querySelectorAll(".modal-backdrop").forEach((backdropEl) => {
       backdropEl.addEventListener("click", (e) => {
-        if (e.target === backdropEl) backdropEl.classList.add("hidden");
+        if (e.target === backdropEl) {
+          if (backdropEl.id === "barcode-scanner-modal") stopScannerStream();
+          backdropEl.classList.add("hidden");
+        }
       });
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        stopScannerStream();
         document.querySelectorAll(".modal-backdrop:not(.hidden)").forEach((m) => {
           m.classList.add("hidden");
         });
+      }
+    });
+
+    document.getElementById("scanner-manual-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = document.getElementById("scanner-manual-input").value.trim();
+      if (!val) {
+        showToast("Enter or scan a barcode/ISBN first.", "warning");
+        return;
+      }
+      const cb = scannerCallback;
+      scannerCallback = null;
+      stopScannerStream();
+      closeModal("barcode-scanner-modal");
+      if (typeof cb === "function") cb(val);
+    });
+
+    document.getElementById("receipt-copy-btn")?.addEventListener("click", async () => {
+      if (!lastReceiptText) return;
+      try {
+        await navigator.clipboard.writeText(lastReceiptText);
+        showToast("Receipt copied to clipboard.", "success");
+      } catch {
+        showToast("Copy unavailable on this browser.", "warning");
       }
     });
 
@@ -739,6 +884,91 @@
     }
   }
 
+  let scannerStream = null;
+  let scannerTimer = null;
+  let scannerCallback = null;
+  let lastReceiptText = "";
+
+  function stopScannerStream() {
+    if (scannerTimer) {
+      clearInterval(scannerTimer);
+      scannerTimer = null;
+    }
+    if (scannerStream) {
+      scannerStream.getTracks().forEach((t) => t.stop());
+      scannerStream = null;
+    }
+    const video = document.getElementById("scanner-video");
+    if (video) video.srcObject = null;
+  }
+
+  async function openScanner(onDetected) {
+    scannerCallback = onDetected;
+    const manualInput = document.getElementById("scanner-manual-input");
+    const statusEl = document.getElementById("scanner-status");
+    const video = document.getElementById("scanner-video");
+    if (manualInput) manualInput.value = "";
+    openModal("barcode-scanner-modal");
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (statusEl) statusEl.textContent = "Camera unavailable in this context. Enter barcode, ISBN, or Book ID below.";
+      return;
+    }
+    try {
+      scannerStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      if (video) {
+        video.srcObject = scannerStream;
+        await video.play().catch(() => {});
+      }
+      if ("BarcodeDetector" in window) {
+        const detector = new window.BarcodeDetector({
+          formats: ["ean_13", "ean_8", "code_128", "code_39", "qr_code", "upc_a", "upc_e"],
+        });
+        if (statusEl) statusEl.textContent = "Camera active — point at barcode or enter code manually below.";
+        scannerTimer = setInterval(async () => {
+          if (!video || video.readyState < 2) return;
+          try {
+            const codes = await detector.detect(video);
+            if (codes && codes.length && codes[0].rawValue) {
+              const code = String(codes[0].rawValue).trim();
+              const cb = scannerCallback;
+              scannerCallback = null;
+              stopScannerStream();
+              closeModal("barcode-scanner-modal");
+              if (typeof cb === "function") cb(code);
+            }
+          } catch {
+            // keep scanning
+          }
+        }, 350);
+      } else if (statusEl) {
+        statusEl.textContent = "Camera preview ready. This browser lacks native BarcodeDetector; type or paste code below.";
+      }
+    } catch {
+      if (statusEl) statusEl.textContent = "Camera permission declined or unavailable. Use manual barcode/ISBN entry below.";
+    }
+  }
+
+  function showReceipt({ title = "Transaction Receipt", rows = [] }) {
+    const titleEl = document.getElementById("receipt-modal-title");
+    const bodyEl = document.getElementById("receipt-modal-body");
+    if (titleEl) titleEl.textContent = title;
+    if (!bodyEl) return;
+    clearNode(bodyEl);
+    const lines = [title];
+    rows.forEach(([label, value]) => {
+      lines.push(`${label}: ${value}`);
+      bodyEl.appendChild(
+        el("div", { className: "receipt-row" }, [
+          el("span", { className: "cell-sub" }, label),
+          el("strong", { className: "mono" }, String(value ?? "—")),
+        ])
+      );
+    });
+    lastReceiptText = lines.join("\n");
+    openModal("receipt-modal");
+  }
+
   window.LMS = {
     settings: loadSettings(),
     currentUser: null,
@@ -753,6 +983,8 @@
     openModal,
     closeModal,
     confirmDialog,
+    openScanner,
+    showReceipt,
     clearFormErrors,
     applyFormErrors,
     todayISO,

@@ -28,7 +28,7 @@ html,
 body {
   margin: 0;
   padding: 0;
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--auth-bg);
   color: var(--auth-text);
   font-family: "Hanken Grotesk", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -106,10 +106,10 @@ body {
 .auth-layout {
   position: relative;
   z-index: 1;
-  min-height: 100vh;
+  min-height: 100dvh;
   max-width: 1220px;
   margin: 0 auto;
-  padding: 32px 24px;
+  padding: max(28px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
   align-items: center;
@@ -631,7 +631,17 @@ body {
 
 @media (max-width: 520px) {
   .auth-card {
-    padding: 24px 18px;
+    padding: 22px 16px;
+    border-radius: 18px;
+  }
+  .auth-input {
+    height: 46px;
+    font-size: 16px;
+  }
+  .auth-tab,
+  .auth-btn-primary,
+  .auth-btn-secondary {
+    min-height: 44px;
   }
   .form-two-col {
     grid-template-columns: 1fr;

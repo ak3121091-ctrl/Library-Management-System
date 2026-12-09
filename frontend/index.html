@@ -3,12 +3,19 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LibraCore — Library Management System</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4F46E5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LibraCore" />
+  <title>LibraCore 3.0 — Library Management Platform</title>
+  <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" /></noscript>
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
@@ -67,6 +74,14 @@
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           <span class="nav-label">Return Book</span>
         </button>
+        <button class="nav-item" type="button" data-view="cashier-overdue" data-roles="admin,cashier">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span class="nav-label">Overdue Records</span>
+        </button>
+        <button class="nav-item" type="button" data-view="lost-books" data-roles="admin,cashier">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span class="nav-label">Lost &amp; Found Books</span>
+        </button>
         <button class="nav-item" type="button" data-view="transactions" data-roles="admin,cashier">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
           <span class="nav-label">Transactions</span>
@@ -89,9 +104,33 @@
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5v16.5M8 7h8M8 11h8"/></svg>
           <span class="nav-label">My Reading</span>
         </button>
+        <button class="nav-item" type="button" data-view="student-reading-history" data-roles="student">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+          <span class="nav-label">Reading History</span>
+        </button>
+        <button class="nav-item" type="button" data-view="student-bookmarks" data-roles="student">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span class="nav-label">Bookmarks</span>
+        </button>
+        <button class="nav-item" type="button" data-view="student-highlights" data-roles="student">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          <span class="nav-label">Highlights</span>
+        </button>
+        <button class="nav-item" type="button" data-view="student-notes" data-roles="student">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>
+          <span class="nav-label">Notes</span>
+        </button>
+        <button class="nav-item" type="button" data-view="student-streak" data-roles="student">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span class="nav-label">Reading Streak</span>
+        </button>
+        <button class="nav-item" type="button" data-view="student-revision-tests" data-roles="student">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span class="nav-label">Revision Tests</span>
+        </button>
         <button class="nav-item" type="button" data-view="student-loans" data-roles="student">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <span class="nav-label">My Loans &amp; History</span>
+          <span class="nav-label">My Books &amp; Loans</span>
         </button>
         <button class="nav-item" type="button" data-view="student-reservations" data-roles="student">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
@@ -205,6 +244,15 @@
             <span id="api-status-text">Checking API</span>
           </div>
 
+          <button id="mobile-search-toggle-btn" class="icon-btn mobile-search-toggle" type="button" aria-label="Quick search" title="Search catalog">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+
+          <button id="pwa-install-btn" class="btn btn-secondary btn-sm hidden" type="button" title="Install LibraCore App">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Install App</span>
+          </button>
+
           <button id="topbar-add-book-btn" class="btn btn-secondary btn-sm" type="button">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             <span>Add Book</span>
@@ -216,6 +264,30 @@
           </button>
         </div>
       </header>
+
+      <!-- Mobile Quick Search Strip -->
+      <div id="mobile-search-bar" class="mobile-search-bar hidden">
+        <div class="input-with-icon flex-1">
+          <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="mobile-global-search-input" type="search" class="form-control" placeholder="Search title, author, ISBN, or Book ID..." aria-label="Mobile quick search" />
+        </div>
+        <button id="mobile-scan-quick-btn" class="btn btn-secondary btn-sm" type="button">Scan</button>
+      </div>
+
+      <!-- PWA Update Available Banner -->
+      <div id="pwa-update-banner" class="connection-banner pwa-update-banner hidden" role="status">
+        <div class="connection-banner-content">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <div>
+            <strong>A new version of LibraCore is available.</strong>
+            <span>Reload to activate the latest updates and offline shell.</span>
+          </div>
+        </div>
+        <div class="row-actions">
+          <button id="pwa-update-reload-btn" class="btn btn-sm btn-primary" type="button">Update Now</button>
+          <button id="pwa-update-dismiss-btn" class="btn btn-sm btn-ghost" type="button">Later</button>
+        </div>
+      </div>
 
       <!-- Backend Offline Banner -->
       <div id="connection-banner" class="connection-banner hidden" role="alert">
@@ -240,7 +312,7 @@
                   <span class="pulse-chip-dot"></span>
                   <span>Admin Command Center</span>
                 </span>
-                <span class="editorial-tag">LibraCore 2.1.2 · Full Access</span>
+                <span class="editorial-tag">LibraCore 3.0 · Full Access</span>
               </div>
               <h2 class="hero-pulse-title" id="hero-cinema-title">
                 <span class="cine-w" style="--ci:0">A</span>
@@ -285,6 +357,12 @@
               <div class="kpi-header"><span class="kpi-label">Overdue Books</span><span class="kpi-icon kpi-rose"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span></div>
               <div class="kpi-value" id="stat-overdue-books">0</div>
               <div class="kpi-meta">Past due date</div>
+            </article>
+
+            <article class="kpi-card kpi-accent-amber" data-jump="lost-books">
+              <div class="kpi-header"><span class="kpi-label">Lost Books</span><span class="kpi-icon kpi-amber"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span></div>
+              <div class="kpi-value" id="stat-lost-books">0</div>
+              <div class="kpi-meta">Open lost cases</div>
             </article>
 
             <article class="kpi-card kpi-accent-sky" data-jump="admin-users">
@@ -353,6 +431,34 @@
               </div>
             </article>
           </div>
+
+          <div class="dashboard-grid" style="margin-top: 18px;">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Digital Reading Activity</h2>
+                  <p class="card-subtitle">Live engagement across student reading sessions</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" type="button" data-nav="admin-digital-books">Digital Editions</button>
+              </div>
+              <div id="admin-reading-activity" class="mini-metric-grid">
+                <div class="mini-metric"><span class="cell-sub">Digital Editions</span><strong id="stat-digital-editions">0</strong></div>
+                <div class="mini-metric"><span class="cell-sub">Active Readers</span><strong id="stat-active-readers">0</strong></div>
+                <div class="mini-metric"><span class="cell-sub">Sessions Today</span><strong id="stat-reading-sessions-today">0</strong></div>
+                <div class="mini-metric"><span class="cell-sub">Completed / Quizzes</span><strong id="stat-reading-completed">0 / 0</strong></div>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Notifications &amp; Alerts</h2>
+                  <p class="card-subtitle">Items requiring staff attention</p>
+                </div>
+              </div>
+              <div id="admin-notifications-list" class="notifications-list"></div>
+            </article>
+          </div>
         </section>
 
         <!-- 2. ALL BOOKS VIEW -->
@@ -391,6 +497,7 @@
                   <option value="available_desc">Sort: Most Available</option>
                 </select>
                 <button id="books-clear-filters-btn" class="btn btn-ghost btn-sm" type="button">Reset</button>
+                <button id="books-scan-btn" class="btn btn-secondary btn-sm" type="button" data-scan-target="books-search">Scan ISBN</button>
                 <button id="books-modal-add-btn" class="btn btn-primary btn-sm" type="button">+ Add Book</button>
               </div>
             </div>
@@ -533,7 +640,10 @@
               </div>
               <form id="issue-book-form" class="form-grid" novalidate>
                 <div class="form-group span-2">
-                  <label for="issue-book-select" class="form-label">Select Book <span class="req">*</span></label>
+                  <div class="label-action-row">
+                    <label for="issue-book-select" class="form-label">Select Book <span class="req">*</span></label>
+                    <button id="issue-scan-book-btn" class="btn btn-xs btn-secondary" type="button" data-scan-target="issue-book">Scan Book Barcode</button>
+                  </div>
                   <select id="issue-book-select" name="book_id" class="form-control" required>
                     <option value="">-- Choose a book from catalog --</option>
                   </select>
@@ -597,6 +707,7 @@
                 <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 <input id="return-search-input" type="search" class="form-control" placeholder="Search active issues by Issue ID, Book ID, Title, Borrower ID, or Name..." aria-label="Search active issues" />
               </div>
+              <button id="return-scan-btn" class="btn btn-secondary btn-sm" type="button" data-scan-target="return-search">Scan Barcode</button>
               <button id="return-refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh Active Loans</button>
             </div>
           </div>
@@ -904,6 +1015,11 @@
                 <p class="cell-sub">Import legacy CSV files into SQLite safely (creates automatic backups first).</p>
                 <button id="admin-migrate-csv-btn" class="btn btn-secondary btn-sm" type="button">Migrate Legacy CSVs</button>
               </div>
+              <div class="migration-box">
+                <p class="cell-sub"><strong>App Installation (PWA):</strong> <span id="pwa-settings-status">Checking install support...</span></p>
+                <p id="pwa-ios-hint" class="cell-sub hidden">On iPhone/iPad Safari, tap the Share icon and choose <strong>Add to Home Screen</strong>.</p>
+                <button id="pwa-settings-install-btn" class="btn btn-secondary btn-sm" type="button">Install LibraCore App</button>
+              </div>
             </aside>
           </div>
         </section>
@@ -938,10 +1054,15 @@
               <div class="kpi-value" id="cashier-stat-issued">0</div>
               <div class="kpi-meta">Currently checked out</div>
             </article>
-            <article class="kpi-card kpi-accent-rose" data-jump="transactions">
+            <article class="kpi-card kpi-accent-rose" data-jump="cashier-overdue">
               <div class="kpi-label">Overdue Books</div>
               <div class="kpi-value" id="cashier-stat-overdue">0</div>
               <div class="kpi-meta">Require return follow-up</div>
+            </article>
+            <article class="kpi-card kpi-accent-amber" data-jump="lost-books">
+              <div class="kpi-label">Lost Books</div>
+              <div class="kpi-value" id="cashier-stat-lost">0</div>
+              <div class="kpi-meta">Open lost cases</div>
             </article>
             <article class="kpi-card kpi-accent-emerald" data-jump="cashier-activity">
               <div class="kpi-label">Daily Transactions</div>
@@ -950,19 +1071,74 @@
             </article>
           </div>
 
-          <article class="card">
-            <div class="card-header">
-              <div><h2 class="card-title">Today's Circulation Log</h2><p class="card-subtitle">Books issued or returned today</p></div>
-              <button class="btn btn-ghost btn-sm" type="button" data-nav="transactions">All Transactions</button>
+          <div class="dashboard-grid">
+            <article class="card">
+              <div class="card-header">
+                <div><h2 class="card-title">Today's Circulation Log</h2><p class="card-subtitle">Books issued or returned today</p></div>
+                <button class="btn btn-ghost btn-sm" type="button" data-nav="transactions">All Transactions</button>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead><tr><th>Issue ID</th><th>Book</th><th>Borrower</th><th>Issue Date</th><th>Due Date</th><th>Status</th></tr></thead>
+                  <tbody id="cashier-daily-body"></tbody>
+                </table>
+              </div>
+              <div id="cashier-daily-empty" class="empty-state hidden"><p>No transactions recorded yet today.</p></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div><h2 class="card-title">Desk Notifications</h2><p class="card-subtitle">Overdue, lost, and stock alerts</p></div>
+              </div>
+              <div id="cashier-notifications-list" class="notifications-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- STAFF: OVERDUE RECORDS VIEW -->
+        <section id="view-cashier-overdue" class="view-section">
+          <div class="card toolbar-card">
+            <div class="filter-bar">
+              <div class="input-with-icon flex-1">
+                <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="overdue-search-input" type="search" class="form-control" placeholder="Search overdue loans by Issue ID, Book, or Student..." />
+              </div>
+              <button id="overdue-refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
             </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div><h2 class="card-title">Overdue Loans</h2><p class="card-subtitle" id="overdue-count-label">0 overdue loans</p></div></div>
             <div class="table-responsive">
               <table class="data-table">
-                <thead><tr><th>Issue ID</th><th>Book</th><th>Borrower</th><th>Issue Date</th><th>Due Date</th><th>Status</th></tr></thead>
-                <tbody id="cashier-daily-body"></tbody>
+                <thead><tr><th>Issue ID</th><th>Book</th><th>Borrower</th><th>Due Date</th><th>Overdue</th><th>Issued By</th><th class="text-right">Action</th></tr></thead>
+                <tbody id="overdue-table-body"></tbody>
               </table>
             </div>
-            <div id="cashier-daily-empty" class="empty-state hidden"><p>No transactions recorded yet today.</p></div>
-          </article>
+            <div id="overdue-empty-state" class="empty-state hidden"><p>No overdue books right now.</p></div>
+          </div>
+        </section>
+
+        <!-- STAFF: LOST & FOUND BOOKS VIEW -->
+        <section id="view-lost-books" class="view-section">
+          <div class="card toolbar-card">
+            <div class="filter-bar">
+              <div class="input-with-icon flex-1">
+                <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="lost-search-input" type="search" class="form-control" placeholder="Search lost book cases by Issue ID, Book, Borrower, or Staff..." />
+              </div>
+              <button id="lost-refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div><h2 class="card-title">Lost &amp; Found Book Cases</h2><p class="card-subtitle" id="lost-count-label">0 lost cases</p></div></div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr><th>Issue ID</th><th>Book</th><th>Borrower</th><th>Due Date</th><th>Marked Lost By</th><th class="text-right">Recovery Action</th></tr></thead>
+                <tbody id="lost-table-body"></tbody>
+              </table>
+            </div>
+            <div id="lost-empty-state" class="empty-state hidden"><p>No open lost book records.</p></div>
+          </div>
         </section>
 
         <!-- CASHIER STUDENT SEARCH VIEW -->
@@ -1014,7 +1190,8 @@
               <p class="hero-pulse-copy" id="student-pulse-copy">Loading your loans, due dates, and reservations...</p>
             </div>
             <div class="hero-pulse-actions">
-              <button class="btn btn-primary btn-sm" type="button" data-nav="student-catalog">Browse Catalogue</button>
+              <button class="btn btn-primary btn-sm" type="button" data-nav="student-reading">Open My Reading</button>
+              <button class="btn btn-secondary btn-sm" type="button" data-nav="student-catalog">Browse Catalogue</button>
               <button class="btn btn-secondary btn-sm" type="button" data-nav="student-reservations">My Reservations</button>
               <button class="btn btn-secondary btn-sm" type="button" data-nav="student-fines">My Fines</button>
             </div>
@@ -1030,6 +1207,11 @@
               <div class="kpi-label">My Overdue Books</div>
               <div class="kpi-value" id="stu-stat-overdue">0</div>
               <div class="kpi-meta">Return promptly to avoid fines</div>
+            </article>
+            <article class="kpi-card kpi-accent-emerald" data-jump="student-streak">
+              <div class="kpi-label">Reading Streak</div>
+              <div class="kpi-value" id="stu-stat-streak">0d</div>
+              <div class="kpi-meta"><span id="stu-stat-digital-ready">0</span> digital books ready</div>
             </article>
             <article class="kpi-card kpi-accent-sky" data-jump="student-reservations">
               <div class="kpi-label">My Reservations</div>
@@ -1065,6 +1247,11 @@
               <div id="stu-dash-res-empty" class="empty-state hidden"><p>No reservations placed yet. Browse the catalogue to reserve a book.</p></div>
             </article>
           </div>
+
+          <article class="card" style="margin-top: 18px;">
+            <div class="card-header"><div><h2 class="card-title">My Notifications</h2><p class="card-subtitle">Due dates, digital editions, and account alerts</p></div></div>
+            <div id="student-notifications-list" class="notifications-list"></div>
+          </article>
         </section>
 
         <!-- STUDENT CATALOGUE VIEW -->
@@ -1080,6 +1267,7 @@
                 <option value="available">Available Now</option>
                 <option value="out_of_stock">Currently Issued Out</option>
               </select>
+              <button id="stu-cat-scan-btn" class="btn btn-secondary btn-sm" type="button" data-scan-target="stu-cat-search">Scan ISBN</button>
             </div>
           </div>
           <div class="card">
@@ -1124,26 +1312,129 @@
           </div>
           <div id="reading-book-grid" class="reading-book-grid"></div>
           <div id="reading-books-empty" class="empty-state hidden"><p>You have no active issued books. Borrow a book first, then its digital edition will appear here when the library has uploaded it.</p></div>
-          <section id="reader-workspace" class="reader-workspace hidden">
+          <section id="reader-workspace" class="reader-workspace hidden" data-reader-theme="paper">
             <div class="reader-topbar card">
-              <div><button type="button" class="btn btn-secondary btn-sm" id="reader-back-btn">← My Issued Books</button><h2 id="reader-title" class="reader-heading">Book title</h2><p id="reader-author" class="card-subtitle">Author</p></div>
+              <div>
+                <div class="row-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" id="reader-back-btn">← My Issued Books</button>
+                  <span id="reader-sync-status" class="badge badge-emerald">Synced</span>
+                </div>
+                <h2 id="reader-title" class="reader-heading">Book title</h2>
+                <p id="reader-author" class="card-subtitle">Author</p>
+              </div>
               <div class="reader-progress-wrap"><span id="reader-progress-label">0%</span><div class="reader-progress-track"><span id="reader-progress-fill"></span></div><small id="reader-page-label">Page 1</small></div>
             </div>
             <div class="reader-toolbar card">
-              <button class="btn btn-secondary btn-sm" id="reader-font-down" type="button">A−</button><button class="btn btn-secondary btn-sm" id="reader-font-up" type="button">A+</button>
-              <button class="btn btn-secondary btn-sm" id="reader-highlight-btn" type="button">Highlight selection</button>
-              <button class="btn btn-secondary btn-sm" id="reader-note-btn" type="button">Add note</button>
-              <button class="btn btn-secondary btn-sm" id="reader-bookmark-btn" type="button">Bookmark page</button>
+              <div class="reader-control-group">
+                <button class="btn btn-secondary btn-sm" id="reader-font-down" type="button" title="Decrease font size">A−</button>
+                <span id="reader-font-label" class="reader-control-chip">17px</span>
+                <button class="btn btn-secondary btn-sm" id="reader-font-up" type="button" title="Increase font size">A+</button>
+              </div>
+              <select id="reader-line-height" class="form-control select-compact reader-select" aria-label="Line spacing">
+                <option value="1.5">Line: Compact</option>
+                <option value="1.8" selected>Line: Normal</option>
+                <option value="2.1">Line: Relaxed</option>
+              </select>
+              <select id="reader-theme-select" class="form-control select-compact reader-select" aria-label="Reader theme">
+                <option value="paper">Theme: Paper</option>
+                <option value="light">Theme: Light</option>
+                <option value="sepia">Theme: Sepia</option>
+                <option value="dark">Theme: Dark</option>
+              </select>
+              <select id="reader-layout-select" class="form-control select-compact reader-select" aria-label="Page layout">
+                <option value="auto">Layout: Auto</option>
+                <option value="single">Layout: 1 Page</option>
+                <option value="double">Layout: 2 Pages</option>
+              </select>
+              <button class="btn btn-secondary btn-sm" id="reader-fullscreen-btn" type="button">Full Screen</button>
+              <button class="btn btn-secondary btn-sm" id="reader-highlight-btn" type="button">Highlight</button>
+              <button class="btn btn-secondary btn-sm" id="reader-note-btn" type="button">Add Note</button>
+              <button class="btn btn-secondary btn-sm" id="reader-bookmark-btn" type="button">Bookmark</button>
               <button class="btn btn-primary btn-sm" id="reader-quiz-btn" type="button" disabled>Revision test (finish book first)</button>
             </div>
             <div class="open-book" id="open-book">
               <article class="book-page book-page-left"><span class="book-page-number" id="reader-left-number">1</span><div class="book-page-content" id="reader-left-content">Loading book…</div></article>
               <article class="book-page book-page-right"><span class="book-page-number" id="reader-right-number">2</span><div class="book-page-content" id="reader-right-content"></div></article>
             </div>
-            <div class="reader-navigation"><button class="btn btn-secondary" id="reader-prev-btn" type="button">← Previous</button><span id="reader-position-label">1–2</span><button class="btn btn-primary" id="reader-next-btn" type="button">Next pages →</button></div>
-            <div class="card reader-annotations"><div class="card-header"><div><h3 class="card-title">My Highlights, Notes &amp; Bookmarks</h3><p class="card-subtitle">Saved privately to your student account.</p></div></div><div id="reader-annotations-list" class="annotation-list"></div></div>
+            <div class="reader-navigation"><button class="btn btn-secondary" id="reader-prev-btn" type="button">← Previous</button><span id="reader-position-label">1–2</span><button class="btn btn-primary" id="reader-next-btn" type="button">Next →</button></div>
+            <div class="card reader-annotations"><div class="card-header"><div><h3 class="card-title">My Highlights, Notes &amp; Bookmarks</h3><p class="card-subtitle">Synchronized across your devices.</p></div></div><div id="reader-annotations-list" class="annotation-list"></div></div>
             <div id="reader-quiz-panel" class="card hidden"><div class="card-header"><div><h3 class="card-title">Book Revision Test</h3><p class="card-subtitle">Questions are generated from the uploaded book text.</p></div></div><div id="reader-quiz-body"></div></div>
           </section>
+        </section>
+
+        <!-- STUDENT READING HISTORY VIEW -->
+        <section id="view-student-reading-history" class="view-section">
+          <div class="card">
+            <div class="card-header"><div><h2 class="card-title">Reading History</h2><p class="card-subtitle">Synchronized progress across your devices</p></div></div>
+            <div id="stu-reading-history-list" class="hub-card-list"></div>
+            <div id="stu-reading-history-empty" class="empty-state hidden"><p>No reading history recorded yet. Open a digital book in My Reading to get started.</p></div>
+          </div>
+        </section>
+
+        <!-- STUDENT BOOKMARKS VIEW -->
+        <section id="view-student-bookmarks" class="view-section">
+          <div class="card">
+            <div class="card-header"><div><h2 class="card-title">Saved Bookmarks</h2><p class="card-subtitle">Jump directly back to saved pages</p></div></div>
+            <div id="stu-bookmarks-list" class="annotation-list"></div>
+            <div id="stu-bookmarks-empty" class="empty-state hidden"><p>No bookmarks saved yet.</p></div>
+          </div>
+        </section>
+
+        <!-- STUDENT HIGHLIGHTS VIEW -->
+        <section id="view-student-highlights" class="view-section">
+          <div class="card">
+            <div class="card-header"><div><h2 class="card-title">Saved Highlights</h2><p class="card-subtitle">Passages highlighted across your books</p></div></div>
+            <div id="stu-highlights-list" class="annotation-list"></div>
+            <div id="stu-highlights-empty" class="empty-state hidden"><p>No highlights saved yet.</p></div>
+          </div>
+        </section>
+
+        <!-- STUDENT NOTES VIEW -->
+        <section id="view-student-notes" class="view-section">
+          <div class="card">
+            <div class="card-header"><div><h2 class="card-title">Personal Reading Notes</h2><p class="card-subtitle">Study notes linked to book pages</p></div></div>
+            <div id="stu-notes-list" class="annotation-list"></div>
+            <div id="stu-notes-empty" class="empty-state hidden"><p>No notes saved yet.</p></div>
+          </div>
+        </section>
+
+        <!-- STUDENT READING STREAK VIEW -->
+        <section id="view-student-streak" class="view-section">
+          <div class="kpi-grid kpi-grid-4">
+            <article class="kpi-card kpi-accent-amber"><div class="kpi-label">Current Streak</div><div class="kpi-value" id="streak-kpi-days">0d</div></article>
+            <article class="kpi-card kpi-accent-indigo"><div class="kpi-label">Total Reading Days</div><div class="kpi-value" id="streak-kpi-total-days">0</div></article>
+            <article class="kpi-card kpi-accent-emerald"><div class="kpi-label">Completed Books</div><div class="kpi-value" id="streak-kpi-completed">0</div></article>
+            <article class="kpi-card kpi-accent-sky"><div class="kpi-label">Active Sessions (30d)</div><div class="kpi-value" id="streak-kpi-sessions">0</div></article>
+          </div>
+          <div class="card">
+            <div class="card-header"><div><h2 class="card-title">Recent Reading Sessions</h2><p class="card-subtitle">Daily consistency log</p></div></div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr><th>Date</th><th>Books Read</th><th>Highest Page</th><th>Activity Units</th></tr></thead>
+                <tbody id="stu-streak-sessions-body"></tbody>
+              </table>
+            </div>
+            <div id="stu-streak-sessions-empty" class="empty-state hidden"><p>Start reading a digital book to build your daily streak.</p></div>
+          </div>
+        </section>
+
+        <!-- STUDENT REVISION TESTS VIEW -->
+        <section id="view-student-revision-tests" class="view-section">
+          <div class="card">
+            <div class="card-header"><div><h2 class="card-title">Unlocked Revision Tests</h2><p class="card-subtitle">Completed books ready for a self-check quiz</p></div></div>
+            <div id="stu-quiz-eligible-list" class="hub-card-list"></div>
+            <div id="stu-quiz-eligible-empty" class="empty-state hidden"><p>Finish 100% of an issued digital book to unlock its revision test.</p></div>
+          </div>
+          <div class="card" style="margin-top: 18px;">
+            <div class="card-header"><div><h2 class="card-title">Past Quiz Attempts</h2><p class="card-subtitle">Your recorded revision test scores</p></div></div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr><th>Attempt</th><th>Book</th><th>Score</th><th>Percentage</th><th>Completed</th></tr></thead>
+                <tbody id="stu-quiz-attempts-body"></tbody>
+              </table>
+            </div>
+            <div id="stu-quiz-attempts-empty" class="empty-state hidden"><p>No revision test attempts recorded yet.</p></div>
+          </div>
         </section>
 
         <!-- STUDENT RESERVATIONS VIEW -->
@@ -1565,9 +1856,106 @@
     </div>
   </div>
 
+  <!-- READER NOTE MODAL -->
+  <div id="reader-note-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reader-note-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="reader-note-modal-title" class="modal-title">Add Reading Note</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal="reader-note-modal" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="reader-note-form" class="form-grid" novalidate>
+        <div class="form-group span-2">
+          <label for="reader-note-page" class="form-label">Page Number</label>
+          <input id="reader-note-page" type="number" min="1" class="form-control mono" required />
+        </div>
+        <div class="form-group span-2">
+          <label for="reader-note-input" class="form-label">Note <span class="req">*</span></label>
+          <textarea id="reader-note-input" rows="4" class="form-control" placeholder="Write your study note for this page..." required></textarea>
+        </div>
+        <div class="modal-footer span-2">
+          <button type="button" class="btn btn-secondary" data-close-modal="reader-note-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="reader-note-save-btn">Save Note</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BARCODE / ISBN SCANNER MODAL -->
+  <div id="barcode-scanner-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scanner-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="scanner-modal-title" class="modal-title">Scan Barcode / ISBN</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal="barcode-scanner-modal" aria-label="Close scanner">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="scanner-body">
+        <div class="scanner-video-wrap">
+          <video id="scanner-video" playsinline muted autoplay></video>
+          <div class="scanner-guide" aria-hidden="true"></div>
+        </div>
+        <p id="scanner-status" class="cell-sub">Point your camera at a book ISBN barcode, or enter the code manually below.</p>
+        <form id="scanner-manual-form" class="form-grid" novalidate>
+          <div class="form-group span-2">
+            <label for="scanner-manual-input" class="form-label">Manual Barcode / ISBN / Book ID</label>
+            <input id="scanner-manual-input" type="text" class="form-control mono" placeholder="e.g., 9781718502086 or BK-0001" required />
+          </div>
+          <div class="modal-footer span-2">
+            <button type="button" class="btn btn-secondary" data-close-modal="barcode-scanner-modal">Close</button>
+            <button type="submit" class="btn btn-primary">Apply Code</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOBILE TRANSACTION RECEIPT MODAL -->
+  <div id="receipt-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="receipt-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="receipt-modal-title" class="modal-title">Transaction Receipt</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal="receipt-modal" aria-label="Close receipt">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="receipt-modal-body" class="receipt-box"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="receipt-copy-btn">Copy Summary</button>
+        <button type="button" class="btn btn-primary" data-close-modal="receipt-modal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IPHONE / IPAD SAFARI INSTALL INSTRUCTIONS MODAL -->
+  <div id="pwa-ios-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pwa-ios-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="pwa-ios-modal-title" class="modal-title">Install on iPhone &amp; iPad</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal="pwa-ios-modal" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <ol class="ios-install-steps">
+        <li>Open LibraCore in <strong>Safari</strong> on your iPhone or iPad.</li>
+        <li>Tap the <strong>Share</strong> icon in Safari's toolbar.</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+        <li>Tap <strong>Add</strong> to launch LibraCore in full-screen app mode.</li>
+      </ol>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal="pwa-ios-modal">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Quick mobile navigation"></nav>
+
   <!-- TOAST NOTIFICATIONS -->
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
+  <script src="/js/pwa.js"></script>
   <script src="/js/app.js"></script>
   <script src="/js/dashboard.js"></script>
   <script src="/js/books.js"></script>

@@ -68,6 +68,8 @@
       document.getElementById("cashier-stat-avail").textContent = data.available_copies ?? 0;
       document.getElementById("cashier-stat-issued").textContent = data.issued_books ?? 0;
       document.getElementById("cashier-stat-overdue").textContent = data.overdue_books ?? 0;
+      const lostEl = document.getElementById("cashier-stat-lost");
+      if (lostEl) lostEl.textContent = data.lost_books ?? 0;
       document.getElementById("cashier-stat-daily").textContent = data.daily_transactions_count ?? 0;
       document.getElementById("cashier-stat-actions").textContent = data.my_actions_count ?? 0;
 
@@ -83,27 +85,30 @@
       const items = data.daily_transactions || [];
       if (items.length === 0) {
         emptyEl.classList.remove("hidden");
-        return;
+      } else {
+        emptyEl.classList.add("hidden");
+        items.forEach((tx) => {
+          tbody.appendChild(
+            el("tr", null, [
+              el("td", { className: "mono font-medium" }, tx.issue_id),
+              el("td", null, [
+                el("div", { className: "cell-primary" }, tx.book_title || tx.book_id),
+                el("div", { className: "cell-sub mono" }, tx.book_id),
+              ]),
+              el("td", null, [
+                el("div", { className: "cell-primary" }, tx.borrower_name),
+                el("div", { className: "cell-sub mono" }, tx.borrower_id),
+              ]),
+              el("td", { className: "mono" }, tx.issue_date),
+              el("td", { className: "mono" }, tx.due_date),
+              el("td", null, createStatusBadge(tx.effective_status, tx.overdue_days)),
+            ])
+          );
+        });
       }
-      emptyEl.classList.add("hidden");
-      items.forEach((tx) => {
-        tbody.appendChild(
-          el("tr", null, [
-            el("td", { className: "mono font-medium" }, tx.issue_id),
-            el("td", null, [
-              el("div", { className: "cell-primary" }, tx.book_title || tx.book_id),
-              el("div", { className: "cell-sub mono" }, tx.book_id),
-            ]),
-            el("td", null, [
-              el("div", { className: "cell-primary" }, tx.borrower_name),
-              el("div", { className: "cell-sub mono" }, tx.borrower_id),
-            ]),
-            el("td", { className: "mono" }, tx.issue_date),
-            el("td", { className: "mono" }, tx.due_date),
-            el("td", null, createStatusBadge(tx.effective_status, tx.overdue_days)),
-          ])
-        );
-      });
+      if (window.DashboardModule && window.DashboardModule.renderNotifications) {
+        await window.DashboardModule.renderNotifications("cashier-notifications-list");
+      }
     } catch (err) {
       showToast(err.message, "error");
     }
@@ -215,6 +220,10 @@
       document.getElementById("stu-stat-issued").textContent = data.my_issued_count ?? 0;
       document.getElementById("stu-stat-history").textContent = data.my_history_count ?? 0;
       document.getElementById("stu-stat-overdue").textContent = data.my_overdue_count ?? 0;
+      const streakEl = document.getElementById("stu-stat-streak");
+      if (streakEl) streakEl.textContent = `${data.reading_streak ?? 0}d`;
+      const digEl = document.getElementById("stu-stat-digital-ready");
+      if (digEl) digEl.textContent = String(data.digital_ready_count ?? 0);
       document.getElementById("stu-stat-reservations").textContent = data.my_active_reservations_count ?? 0;
       document.getElementById("stu-stat-fines").textContent = money(data.my_unpaid_fines_total);
       document.getElementById("stu-stat-catalog-avail").textContent = data.available_titles ?? 0;
@@ -260,6 +269,9 @@
             ])
           );
         });
+      }
+      if (window.DashboardModule && window.DashboardModule.renderNotifications) {
+        await window.DashboardModule.renderNotifications("student-notifications-list");
       }
     } catch (err) {
       showToast(err.message, "error");
@@ -831,6 +843,14 @@
       });
     }
     document.getElementById("stu-cat-availability")?.addEventListener("change", loadStudentCatalog);
+    document.getElementById("stu-cat-scan-btn")?.addEventListener("click", () => {
+      window.LMS.openScanner((code) => {
+        if (catSearch) {
+          catSearch.value = code;
+          loadStudentCatalog();
+        }
+      });
+    });
 
     // Book detail modal reserve button
     document.getElementById("book-detail-reserve-btn")?.addEventListener("click", (e) => {
@@ -984,23 +1004,25 @@
     });
 
     // Admin CSV migration trigger in Settings
-    document.getElementById("admin-migrate-csv-btn")?.addEventListener("click", async () => {
-      const ok = await confirmDialog(
-        "Migrate Legacy CSVs",
-        "Import books and transactions from CSV files into SQLite? Automatic timestamped CSV backups will be created first."
-      );
-      if (!ok) return;
-      try {
-        const res = await apiRequest("/api/admin/migrate-csv", { method: "POST" });
-        const rep = res.report || {};
-        showToast(
-          `Migrated ${rep.books_migrated ?? 0} books and ${rep.transactions_migrated ?? 0} transactions.`,
-          "success"
-        );
-        await checkHealth();
-      } catch (err) {
-        showToast(err.message, "error");
-      }
+    document.getElementById("admin-migrate-csv-btn")?.addEventListener("click", () => {
+      confirmDialog({
+        title: "Migrate Legacy CSVs",
+        message: "Import books and transactions from CSV files into SQLite? Automatic timestamped CSV backups will be created first.",
+        confirmLabel: "Run Migration",
+        onConfirm: async () => {
+          try {
+            const res = await apiRequest("/api/admin/migrate-csv", { method: "POST" });
+            const rep = res.report || {};
+            showToast(
+              `Migrated ${rep.books_migrated ?? 0} books and ${rep.transactions_migrated ?? 0} transactions.`,
+              "success"
+            );
+            await checkHealth();
+          } catch (err) {
+            showToast(err.message, "error");
+          }
+        },
+      });
     });
 
     // Change Password form

@@ -8,7 +8,7 @@ from flask import Blueprint, Response, current_app, jsonify, request
 
 from backend.database import Database
 from backend.services.analytics_service import AnalyticsService
-from backend.utils.security import require_roles
+from backend.utils.security import get_session_user, require_auth, require_roles
 
 analytics_bp = Blueprint("analytics", __name__, url_prefix="/api")
 
@@ -62,7 +62,8 @@ def health():
     return jsonify(
         {
             "status": "ok",
-            "service": "LibraCore 2.0 API",
+            "service": "LibraCore 3.0 API",
+            "version": "3.0.0",
             "storage": "sqlite",
             "books_count": books_count,
             "transactions_count": tx_count,
@@ -70,6 +71,13 @@ def health():
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
     ), 200
+
+
+@analytics_bp.get("/notifications")
+@require_auth()
+def notifications():
+    items = _service().get_notifications(get_session_user())
+    return jsonify({"notifications": items, "count": len(items)}), 200
 
 
 @analytics_bp.get("/reports/export")

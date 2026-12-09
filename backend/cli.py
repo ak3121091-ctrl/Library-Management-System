@@ -29,7 +29,7 @@ DIST_EXCLUDED_DIRS = {
     "ebooks",
     "dist",
 }
-DIST_EXCLUDED_SUFFIXES = (".db", ".db-wal", ".db-shm", ".db-journal", ".sqlite", ".sqlite3", ".bak", ".pyc", ".pyo", ".zip")
+DIST_EXCLUDED_SUFFIXES = (".db", ".db-wal", ".db-shm", ".db-journal", ".sqlite", ".sqlite3", ".bak", ".backup", ".pyc", ".pyo", ".zip")
 
 
 def load_env_file(env_path: Path) -> Dict[str, str]:
@@ -197,7 +197,7 @@ def is_distributable_path(rel_path: Path) -> bool:
         return False
 
     name_lower = rel_path.name.lower()
-    if name_lower == ".secret_key":
+    if name_lower == ".secret_key" or name_lower.startswith("libracore.db"):
         return False
     if name_lower == ".env" or (name_lower.startswith(".env.") and name_lower != ".env.example"):
         return False
@@ -225,8 +225,14 @@ def build_distributable_zip(source_root: Path, output_zip: Path) -> Path:
 
 
 def cmd_package_zip(args: argparse.Namespace) -> int:
-    output = Path(args.output) if args.output else (PROJECT_ROOT / "dist" / "libracore-2.0.zip")
+    output = Path(args.output) if args.output else (PROJECT_ROOT / "dist" / "LibraCore_3_0_Final.zip")
     created = build_distributable_zip(PROJECT_ROOT, output)
+    # Ensure safe empty runtime data folders exist inside the release archive
+    with zipfile.ZipFile(created, "a", compression=zipfile.ZIP_DEFLATED) as zf:
+        existing = set(zf.namelist())
+        for empty_dir in ("backend/data/backups/", "backend/data/ebooks/"):
+            if empty_dir not in existing:
+                zf.writestr(empty_dir, "")
     print(f"Distributable archive created at: {created}")
     return 0
 

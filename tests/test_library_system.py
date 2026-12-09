@@ -994,6 +994,7 @@ def test_distributable_zip_excludes_sensitive_and_runtime_files(tmp_path: Path):
     (src / "backend" / "data" / ".secret_key").write_text("secret", encoding="utf-8")
     (src / "backend" / "data" / "libracore.db").write_bytes(b"sqlite")
     (src / "backend" / "data" / "libracore.db-wal").write_bytes(b"wal")
+    (src / "backend" / "data" / "libracore.db.backup").write_bytes(b"backup")
     (src / "backend" / "data" / "backups" / "books.csv.bak").write_text("bak", encoding="utf-8")
 
     out_zip = tmp_path / "dist" / "libracore-test.zip"
@@ -1189,3 +1190,166 @@ def test_epub_nested_opf_and_case_insensitive_book_id_reading(admin_client, cash
         json={"answers": [q["options"][0] for q in quiz_data["questions"]]},
     )
     assert submitted.status_code == 200
+
+
+def test_pwa_endpoints_and_api_no_store_headers(anon_client, student_client):
+    manifest = anon_client.get("/manifest.json")
+    assert manifest.status_code == 200
+    manifest_data = manifest.get_json()
+    assert manifest_data["display"] == "standalone"
+    assert manifest_data["start_url"] == "/app"
+
+    sw = anon_client.get("/sw.js")
+    assert sw.status_code == 200
+    assert sw.headers.get("Service-Worker-Allowed") == "/"
+    assert "no-cache" in (sw.headers.get("Cache-Control") or "")
+
+    offline = anon_client.get("/offline.html")
+    assert offline.status_code == 200
+    assert b"Offline" in offline.data
+
+    assert anon_client.get("/assets/icons/icon-192.png").status_code == 200
+    assert anon_client.get("/assets/icons/apple-touch-icon.png").status_code == 200
+
+    health = anon_client.get("/api/health")
+    assert health.status_code == 200
+    assert "no-store" in (health.headers.get("Cache-Control") or "")
+    assert "camera=(self)" in (health.headers.get("Permissions-Policy") or "")
+
+    notif_unauth = anon_client.get("/api/notifications")
+    assert notif_unauth.status_code == 401
+    notif_stu = student_client.get("/api/notifications")
+    assert notif_stu.status_code == 200
+    assert "notifications" in notif_stu.get_json()
+
+
+def test_reading_preferences_multidevice_sync_hub_and_notifications(admin_client, cashier_client, student_client):
+    from io import BytesIO
+
+    admin_client.post("/api/books", json=_sample_book(total_copies=2))
+    text = (
+        "Distributed systems coordinate independent processes across networks cleanly.\n\n"
+        "Synchronization preserves reading position across mobile phones tablets and desktops.\n\n"
+        "Deterministic revision quizzes verify comprehension after completing digital editions.\n\n"
+        "Bookmarks highlights and study notes remain linked to the student account.\n\n"
+        + ("Consistent state synchronization keeps multi-device workflows reliable. " * 60)
+    )
+    upload = admin_client.post(
+        "/api/admin/digital-books/BK-0001",
+        data={"file": (BytesIO(text.encode("utf-8")), "sync-guide.txt")},
+        content_type="multipart/form-data",
+    )
+    assert upload.status_code == 201
+
+    assert cashier_client.post(
+        "/api/issue",
+        json={"book_id": "BK-0001", "borrower_id": "STU-2026-001", "borrower_name": "Test Student"},
+    ).status_code == 201
+
+    # Preferences sync
+    pref_res = student_client.put(
+        "/api/student/reading/preferences",
+        json={"font_size": 20, "line_height": 2.0, "reader_theme": "sepia", "spread_mode": "single"},
+    )
+    assert pref_res.status_code == 200
+    assert pref_res.get_json()["preferences"]["reader_theme"] == "sepia"
+    assert student_client.get("/api/student/reading/preferences").get_json()["preferences"]["font_size"] == 20
+
+    # Multi-device progress sync & stale timestamp guard
+    page1 = student_client.get("/api/student/reading/BK-0001/page?page=1").get_json()
+    total = page1["total_pages"]
+    sync_new = student_client.post(
+        "/api/student/reading/BK-0001/progress",
+        json={"page": total, "device_label": "iPhone", "client_updated_at": "2026-12-10T10:00:00Z", "force": True},
+    )
+    assert sync_new.status_code == 200
+    assert sync_new.get_json()["progress"]["device_label"] == "iPhone"
+
+    sync_stale = student_client.post(
+        "/api/student/reading/BK-0001/progress",
+        json={"page": 1, "device_label": "Old Tab", "client_updated_at": "2026-12-10T09:00:00Z", "force": False},
+    )
+    assert sync_stale.status_code == 200
+    assert sync_stale.get_json()["progress"]["stale_ignored"] is True
+    assert sync_stale.get_json()["progress"]["last_page"] == total
+
+    # Annotations create, list across hub, and delete
+    ann = student_client.post(
+        "/api/student/reading/BK-0001/annotations",
+        json={"kind": "bookmark", "page_number": 1},
+    )
+    assert ann.status_code == 201
+    ann_id = ann.get_json()["annotation"]["id"]
+    hub_bm = student_client.get("/api/student/reading/annotations?kind=bookmark").get_json()["annotations"]
+    assert len(hub_bm) == 1
+    assert student_client.delete(f"/api/student/reading/BK-0001/annotations/{ann_id}").status_code == 200
+
+    # History, overview, quizzes, and dashboard reading_activity + lost_books
+    assert student_client.get("/api/student/reading/history").status_code == 200
+    assert student_client.get("/api/student/reading/overview").get_json()["completed_books"] == 1
+    assert student_client.get("/api/student/reading/quizzes").get_json()["eligible_books"][0]["book_id"] == "BK-0001"
+
+    dash = admin_client.get("/api/dashboard/stats").get_json()
+    assert dash["lost_books"] == 0
+    assert dash["reading_activity"]["digital_books_count"] == 1
+    assert dash["reading_activity"]["active_readers_count"] == 1
+    assert admin_client.get("/api/notifications").status_code == 200
+
+    # RBAC check: cashier/admin blocked from student reading hub
+    assert cashier_client.get("/api/student/reading/overview").status_code == 403
+    assert admin_client.get("/api/student/reading/preferences").status_code == 403
+
+
+def test_additive_database_upgrade_preserves_existing_rows(tmp_path: Path):
+    import sqlite3
+
+    data_dir = tmp_path / "legacy_data"
+    data_dir.mkdir(parents=True)
+    db_path = data_dir / "libracore.db"
+    conn = sqlite3.connect(str(db_path))
+    conn.executescript(
+        """
+        CREATE TABLE users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, user_code TEXT NOT NULL UNIQUE,
+            full_name TEXT NOT NULL, username TEXT NOT NULL UNIQUE, email TEXT NOT NULL UNIQUE,
+            student_id TEXT UNIQUE, role TEXT NOT NULL, password_hash TEXT NOT NULL,
+            must_change_password INTEGER NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+        );
+        CREATE TABLE books (
+            book_id TEXT PRIMARY KEY, title TEXT NOT NULL, author TEXT NOT NULL,
+            isbn TEXT NOT NULL, norm_isbn TEXT NOT NULL UNIQUE, category TEXT NOT NULL,
+            publisher TEXT NOT NULL, publication_year INTEGER NOT NULL,
+            total_copies INTEGER NOT NULL, available_copies INTEGER NOT NULL,
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+        );
+        CREATE TABLE transactions (
+            issue_id TEXT PRIMARY KEY, book_id TEXT NOT NULL, book_fk TEXT,
+            book_title_snapshot TEXT NOT NULL DEFAULT '', book_author_snapshot TEXT NOT NULL DEFAULT '',
+            user_id INTEGER, borrower_id TEXT NOT NULL, borrower_name TEXT NOT NULL,
+            issued_by_user_id INTEGER, returned_to_user_id INTEGER,
+            issue_date TEXT NOT NULL, due_date TEXT NOT NULL, return_date TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL, created_at TEXT NOT NULL
+        );
+        CREATE TABLE reading_progress (
+            user_id INTEGER NOT NULL, book_id TEXT NOT NULL,
+            last_page INTEGER NOT NULL DEFAULT 1, total_pages INTEGER NOT NULL DEFAULT 1,
+            progress_pct REAL NOT NULL DEFAULT 0, started_at TEXT NOT NULL,
+            last_read_at TEXT NOT NULL, completed_at TEXT NOT NULL DEFAULT '',
+            PRIMARY KEY(user_id, book_id)
+        );
+        INSERT INTO books VALUES ('BK-0001','Legacy Title','Author','9780132350884','9780132350884','CS','Pub',2020,3,3,'t','t');
+        """
+    )
+    conn.commit()
+    conn.close()
+
+    upgraded_db = Database(data_dir=data_dir)
+    with upgraded_db.connection() as c:
+        books_count = c.execute("SELECT COUNT(*) FROM books WHERE book_id='BK-0001'").fetchone()[0]
+        prog_cols = {r[1] for r in c.execute("PRAGMA table_info(reading_progress)").fetchall()}
+        pref_exists = c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='reading_preferences'").fetchone()
+    assert books_count == 1
+    assert "device_label" in prog_cols
+    assert "client_updated_at" in prog_cols
+    assert pref_exists is not None

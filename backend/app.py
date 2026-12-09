@@ -127,7 +127,11 @@ def create_app(data_dir: Optional[Path | str] = None, auto_migrate_csv: bool = T
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=()")
         if request.path.startswith("/api/"):
+            # Never store private API responses or digital book pages in shared/browser caches
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+            response.headers["Pragma"] = "no-cache"
             origin = request.headers.get("Origin", "").strip().rstrip("/")
             allowed_origins = app.config.get("CORS_ALLOWED_ORIGINS", ())
             if origin and origin in allowed_origins:
@@ -136,6 +140,11 @@ def create_app(data_dir: Optional[Path | str] = None, auto_migrate_csv: bool = T
                 response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
                 response.headers["Access-Control-Allow-Headers"] = "Content-Type, X-CSRF-Token"
                 response.headers.add("Vary", "Origin")
+        elif request.path == "/sw.js":
+            response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+            response.headers["Service-Worker-Allowed"] = "/"
+        elif request.path in ("/manifest.json", "/manifest.webmanifest"):
+            response.headers["Cache-Control"] = "public, max-age=3600"
         return response
 
     app.register_blueprint(auth_bp)
@@ -170,6 +179,19 @@ def create_app(data_dir: Optional[Path | str] = None, auto_migrate_csv: bool = T
     @app.errorhandler(500)
     def handle_internal_error(_exc):
         return jsonify({"error": "An unexpected internal server error occurred."}), 500
+
+    @app.get("/manifest.json")
+    @app.get("/manifest.webmanifest")
+    def serve_manifest():
+        return send_from_directory(FRONTEND_DIR, "manifest.json", mimetype="application/manifest+json")
+
+    @app.get("/sw.js")
+    def serve_service_worker():
+        return send_from_directory(FRONTEND_DIR, "sw.js", mimetype="application/javascript")
+
+    @app.get("/offline.html")
+    def serve_offline_page():
+        return send_from_directory(FRONTEND_DIR, "offline.html")
 
     @app.get("/")
     def root_entry():

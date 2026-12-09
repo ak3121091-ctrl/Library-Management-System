@@ -141,6 +141,18 @@
       document.getElementById("stat-available-copies").textContent = String(stats.available_copies ?? 0);
       document.getElementById("stat-issued-books").textContent = String(stats.issued_books ?? 0);
       document.getElementById("stat-overdue-books").textContent = String(stats.overdue_books ?? 0);
+      const lostEl = document.getElementById("stat-lost-books");
+      if (lostEl) lostEl.textContent = String(stats.lost_books ?? 0);
+
+      const reading = stats.reading_activity || {};
+      const digEl = document.getElementById("stat-digital-editions");
+      if (digEl) digEl.textContent = String(reading.digital_books_count ?? 0);
+      const readersEl = document.getElementById("stat-active-readers");
+      if (readersEl) readersEl.textContent = String(reading.active_readers_count ?? 0);
+      const sessEl = document.getElementById("stat-reading-sessions-today");
+      if (sessEl) sessEl.textContent = String(reading.sessions_today_count ?? 0);
+      const compEl = document.getElementById("stat-reading-completed");
+      if (compEl) compEl.textContent = `${reading.completed_reads_count ?? 0} / ${reading.quiz_attempts_count ?? 0}`;
 
       const studentsEl = document.getElementById("stat-total-students");
       if (studentsEl) studentsEl.textContent = String(stats.total_students ?? 0);
@@ -227,8 +239,42 @@
           ])
         );
       });
+      await renderNotifications("admin-notifications-list");
     } catch (err) {
       showToast(err.message, "error");
+    }
+  }
+
+  async function renderNotifications(containerId) {
+    const target = document.getElementById(containerId);
+    if (!target) return;
+    clearNode(target);
+    try {
+      const data = await apiRequest("/api/notifications");
+      const items = data.notifications || [];
+      if (!items.length) {
+        target.appendChild(el("p", { className: "cell-sub" }, "All clear — no pending notifications."));
+        return;
+      }
+      items.forEach((item) => {
+        target.appendChild(
+          el("div", { className: `notification-item sev-${item.severity || "info"}` }, [
+            el("div", null, [
+              el("strong", null, item.title),
+              el("p", null, item.message),
+            ]),
+            item.view
+              ? el("button", {
+                  type: "button",
+                  className: "btn btn-xs btn-secondary",
+                  onClick: () => window.LMS.navigateTo(item.view),
+                }, "Open")
+              : null,
+          ])
+        );
+      });
+    } catch {
+      target.appendChild(el("p", { className: "cell-sub" }, "Notifications unavailable."));
     }
   }
 
@@ -359,8 +405,42 @@
           ])
         );
       });
+      await renderNotifications("admin-notifications-list");
     } catch (err) {
       showToast(err.message, "error");
+    }
+  }
+
+  async function renderNotifications(containerId) {
+    const target = document.getElementById(containerId);
+    if (!target) return;
+    clearNode(target);
+    try {
+      const data = await apiRequest("/api/notifications");
+      const items = data.notifications || [];
+      if (!items.length) {
+        target.appendChild(el("p", { className: "cell-sub" }, "All clear — no pending notifications."));
+        return;
+      }
+      items.forEach((item) => {
+        target.appendChild(
+          el("div", { className: `notification-item sev-${item.severity || "info"}` }, [
+            el("div", null, [
+              el("strong", null, item.title),
+              el("p", null, item.message),
+            ]),
+            item.view
+              ? el("button", {
+                  type: "button",
+                  className: "btn btn-xs btn-secondary",
+                  onClick: () => window.LMS.navigateTo(item.view),
+                }, "Open")
+              : null,
+          ])
+        );
+      });
+    } catch {
+      target.appendChild(el("p", { className: "cell-sub" }, "Notifications unavailable."));
     }
   }
 
@@ -400,8 +480,42 @@
         });
         body.appendChild(tr);
       });
+      await renderNotifications("admin-notifications-list");
     } catch (err) {
       showToast(err.message, "error");
+    }
+  }
+
+  async function renderNotifications(containerId) {
+    const target = document.getElementById(containerId);
+    if (!target) return;
+    clearNode(target);
+    try {
+      const data = await apiRequest("/api/notifications");
+      const items = data.notifications || [];
+      if (!items.length) {
+        target.appendChild(el("p", { className: "cell-sub" }, "All clear — no pending notifications."));
+        return;
+      }
+      items.forEach((item) => {
+        target.appendChild(
+          el("div", { className: `notification-item sev-${item.severity || "info"}` }, [
+            el("div", null, [
+              el("strong", null, item.title),
+              el("p", null, item.message),
+            ]),
+            item.view
+              ? el("button", {
+                  type: "button",
+                  className: "btn btn-xs btn-secondary",
+                  onClick: () => window.LMS.navigateTo(item.view),
+                }, "Open")
+              : null,
+          ])
+        );
+      });
+    } catch {
+      target.appendChild(el("p", { className: "cell-sub" }, "Notifications unavailable."));
     }
   }
 
@@ -448,5 +562,6 @@
     load,
     loadInventory,
     loadMostIssued,
+    renderNotifications,
   };
 })();

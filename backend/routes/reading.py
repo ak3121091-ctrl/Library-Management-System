@@ -50,8 +50,60 @@ def save_reading_progress(book_id: str):
         page = int(payload.get("page", 0))
     except (TypeError, ValueError):
         page = 0
+    device_label = str(payload.get("device_label", ""))
+    client_updated_at = str(payload.get("client_updated_at", ""))
+    force = bool(payload.get("force", True))
     # The server derives the true page count from the uploaded digital edition.
-    return jsonify({"progress": _service().save_progress(get_session_user(), book_id, page)}), 200
+    return jsonify({
+        "progress": _service().save_progress(
+            get_session_user(),
+            book_id,
+            page,
+            device_label=device_label,
+            client_updated_at=client_updated_at,
+            force=force,
+        )
+    }), 200
+
+
+@reading_bp.get("/student/reading/preferences")
+@require_roles("student")
+def get_reading_preferences():
+    return jsonify({"preferences": _service().get_preferences(get_session_user())}), 200
+
+
+@reading_bp.put("/student/reading/preferences")
+@require_roles("student")
+def save_reading_preferences():
+    payload = request.get_json(silent=True)
+    if payload is None or not isinstance(payload, dict):
+        return jsonify({"error": "Invalid or missing JSON payload."}), 400
+    return jsonify({"preferences": _service().save_preferences(get_session_user(), payload)}), 200
+
+
+@reading_bp.get("/student/reading/overview")
+@require_roles("student")
+def get_reading_overview():
+    return jsonify(_service().get_reading_overview(get_session_user())), 200
+
+
+@reading_bp.get("/student/reading/annotations")
+@require_roles("student")
+def list_all_student_annotations():
+    kind = request.args.get("kind")
+    return jsonify({"annotations": _service().list_all_annotations(get_session_user(), kind=kind)}), 200
+
+
+@reading_bp.get("/student/reading/history")
+@require_roles("student")
+def get_student_reading_history():
+    return jsonify(_service().get_reading_history(get_session_user())), 200
+
+
+@reading_bp.get("/student/reading/quizzes")
+@require_roles("student")
+def get_student_quiz_history():
+    return jsonify(_service().list_quiz_history(get_session_user())), 200
 
 
 @reading_bp.get("/student/reading/<book_id>/annotations")
@@ -66,6 +118,13 @@ def add_annotation(book_id: str):
     payload = request.get_json(silent=True) or {}
     annotation = _service().add_annotation(get_session_user(), book_id, payload)
     return jsonify({"annotation": annotation}), 201
+
+
+@reading_bp.delete("/student/reading/<book_id>/annotations/<int:annotation_id>")
+@require_roles("student")
+def delete_annotation(book_id: str, annotation_id: int):
+    removed = _service().delete_annotation(get_session_user(), book_id, annotation_id)
+    return jsonify({"message": "Annotation removed.", "annotation": removed}), 200
 
 
 @reading_bp.get("/student/reading/<book_id>/quiz")
